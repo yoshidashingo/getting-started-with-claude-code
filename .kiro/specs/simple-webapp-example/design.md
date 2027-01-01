@@ -1,5 +1,14 @@
 # 設計文書
 
+> **作成当時の計画です。** 現在の実装とは違う部分があります。今の構成とコマンドは[サンプルアプリのREADME](../../../docs/08-examples/simple-webapp/README.md)と `package.json` を見てください。
+>
+> 主な違い:
+> - `useLocalStorage` は削除し、保存は `useUsers` と `utils/storage.ts` で行う
+> - エラーバウンダリは1つだけ。自動で再試行する機能はない
+> - 自動の確認ではカバレッジ80%を基準にする。90%は目標だった
+> - アクセシビリティの自動検査は入れていない。WCAGへの準拠は検証していない
+> - 国際化、監視、バックエンドとの連携は実装していない
+
 ## 概要
 
 この設計文書は、Claude Code初心者ガイドに沿ったsimple-webappサンプルの完全な実装を定義します。React + TypeScriptを使用したユーザー管理システムを構築し、開発者がClaude Codeを効果的に活用する方法を学習できる包括的な例を提供します。
@@ -32,8 +41,8 @@ graph TB
 
 ### 技術スタック
 
-- **フロントエンド**: React 18 + TypeScript 4.9+
-- **ビルドツール**: Vite 4.x
+- **フロントエンド**: React + TypeScript
+- **ビルドツール**: Vite
 - **スタイリング**: CSS Modules
 - **状態管理**: React Hooks (useState, useEffect, useCallback, useMemo)
 - **データ永続化**: Browser LocalStorage API
@@ -236,7 +245,7 @@ const handleAsyncOperation = async (operation: () => Promise<void>) => {
 
 #### 1. ユニットテスト
 - **対象**: 個別関数、カスタムフック
-- **ツール**: Jest, React Testing Library
+- **ツール**: Vitest, React Testing Library
 - **カバレッジ**: 90%以上
 
 #### 2. コンポーネントテスト
@@ -300,7 +309,7 @@ describe('UserCard', () => {
 ### クライアントサイドセキュリティ
 
 #### 1. XSS対策
-- **入力サニタイゼーション**: ユーザー入力の適切なエスケープ
+- **出力のエスケープ**: Reactの標準の表示に任せ、`dangerouslySetInnerHTML` を使わない
 - **Content Security Policy**: 適切なCSPヘッダー設定
 
 #### 2. データ保護
@@ -313,9 +322,9 @@ describe('UserCard', () => {
 
 ## アクセシビリティ
 
-### WCAG 2.1 準拠
+### WCAG 2.1 を参考にした目標
 
-#### レベルAA対応
+#### レベルAAを目標にする項目
 - **キーボードナビゲーション**: 全機能のキーボード操作対応
 - **スクリーンリーダー**: 適切なARIAラベル設定
 - **色彩コントラスト**: 4.5:1以上のコントラスト比
@@ -456,7 +465,7 @@ test('エラー回復フロー', async ({ page }) => {
 - **スクリーンリーダー**: NVDA/JAWSでの動作確認
 
 #### 5. パフォーマンステスト
-- **Core Web Vitals**: LCP, FID, CLS測定
+- **Core Web Vitals**: LCP、INP、CLSの測定
 - **Lighthouse CI**: 継続的パフォーマンス監視
 - **バンドルサイズ**: サイズ制限とアラート
 

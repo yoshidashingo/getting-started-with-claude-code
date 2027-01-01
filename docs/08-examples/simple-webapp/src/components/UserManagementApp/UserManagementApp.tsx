@@ -1,6 +1,6 @@
 import React, { useCallback, useRef } from 'react';
 import { useUsers } from '../../hooks/useUsers';
-import { ErrorRecovery, withErrorRecovery } from '../ErrorBoundary';
+import { ErrorRecovery } from '../ErrorBoundary';
 import { UserForm } from '../UserForm/UserForm';
 import { SearchBar } from '../SearchBar/SearchBar';
 import { UserStats } from '../UserStats/UserStats';
@@ -29,10 +29,8 @@ export const UserManagementApp: React.FC<UserManagementAppProps> = ({
 }) => {
   // ユーザー管理フック
   const {
-    users,
     filteredUsers,
     searchQuery,
-    isLoading,
     error,
     stats,
     addUser,
@@ -50,14 +48,14 @@ export const UserManagementApp: React.FC<UserManagementAppProps> = ({
   const handleAddUser = useCallback(
     async (input: { name: string; email: string }) => {
       const result = await addUser(input);
-      
+
       if (result.success) {
         // 成功時は検索をクリア（新しいユーザーを表示するため）
         if (searchQuery) {
           clearSearch();
         }
       }
-      
+
       return result;
     },
     [addUser, searchQuery, clearSearch]
@@ -107,7 +105,7 @@ export const UserManagementApp: React.FC<UserManagementAppProps> = ({
     const confirmed = window.confirm(
       '全てのユーザーデータを削除しますか？\n\nこの操作は取り消せません。'
     );
-    
+
     if (confirmed) {
       await clearAllUsers();
       clearSearch();
@@ -151,7 +149,7 @@ export const UserManagementApp: React.FC<UserManagementAppProps> = ({
             <h1 className={styles.title}>{title}</h1>
             <p className={styles.subtitle}>{subtitle}</p>
           </div>
-          
+
           {/* デバッグ情報 */}
           {debugMode && (
             <div className={styles.debugInfo}>
@@ -173,7 +171,7 @@ export const UserManagementApp: React.FC<UserManagementAppProps> = ({
       <main className={styles.main}>
         <div className={styles.container}>
           {/* ユーザー追加フォーム */}
-          <section 
+          <section
             ref={formRef}
             className={styles.formSection}
             aria-labelledby="form-heading"
@@ -187,7 +185,6 @@ export const UserManagementApp: React.FC<UserManagementAppProps> = ({
             >
               <UserForm
                 onAddUser={handleAddUser}
-                disabled={isLoading}
                 placeholder={{
                   name: 'ユーザー名を入力',
                   email: 'メールアドレスを入力',
@@ -197,7 +194,7 @@ export const UserManagementApp: React.FC<UserManagementAppProps> = ({
           </section>
 
           {/* 統計情報 */}
-          <section 
+          <section
             className={styles.statsSection}
             aria-labelledby="stats-heading"
           >
@@ -208,16 +205,12 @@ export const UserManagementApp: React.FC<UserManagementAppProps> = ({
               recoveryConfig={statsRecoveryConfig}
               componentName="UserStats"
             >
-              <UserStats
-                stats={stats}
-                searchQuery={searchQuery}
-                disabled={isLoading}
-              />
+              <UserStats stats={stats} searchQuery={searchQuery} />
             </ErrorRecovery>
           </section>
 
           {/* 検索バー */}
-          <section 
+          <section
             className={styles.searchSection}
             aria-labelledby="search-heading"
           >
@@ -232,7 +225,6 @@ export const UserManagementApp: React.FC<UserManagementAppProps> = ({
                 onSearch={handleSearch}
                 onClear={handleClearSearch}
                 value={searchQuery}
-                disabled={isLoading}
                 resultStats={stats}
                 placeholder="ユーザー名またはメールアドレスで検索..."
               />
@@ -240,7 +232,7 @@ export const UserManagementApp: React.FC<UserManagementAppProps> = ({
           </section>
 
           {/* ユーザーリスト */}
-          <section 
+          <section
             className={styles.listSection}
             aria-labelledby="list-heading"
           >
@@ -256,9 +248,7 @@ export const UserManagementApp: React.FC<UserManagementAppProps> = ({
                 searchQuery={searchQuery}
                 onEditUser={handleEditUser}
                 onDeleteUser={handleDeleteUser}
-                isLoading={isLoading}
                 error={error}
-                disabled={isLoading}
                 emptyStateConfig={{
                   showAddButton: !searchQuery,
                   onAddClick: scrollToForm,
@@ -273,14 +263,12 @@ export const UserManagementApp: React.FC<UserManagementAppProps> = ({
       <footer className={styles.footer}>
         <div className={styles.footerContent}>
           <div className={styles.footerInfo}>
-            <p className={styles.footerText}>
-              Made with ❤️ using Claude Code
-            </p>
+            <p className={styles.footerText}>Made with ❤️ using Claude Code</p>
             <p className={styles.footerSubtext}>
               React + TypeScript + CSS Modules
             </p>
           </div>
-          
+
           {/* フッターリンク */}
           <div className={styles.footerLinks}>
             <a
@@ -321,15 +309,11 @@ export const UserManagementApp: React.FC<UserManagementAppProps> = ({
                 <strong>Search Query:</strong> "{searchQuery}"
               </div>
               <div className={styles.debugItem}>
-                <strong>Is Loading:</strong> {isLoading ? 'Yes' : 'No'}
-              </div>
-              <div className={styles.debugItem}>
                 <strong>Error:</strong> {error || 'None'}
               </div>
               <div className={styles.debugItem}>
-                <strong>LocalStorage Available:</strong> {
-                  typeof Storage !== 'undefined' ? 'Yes' : 'No'
-                }
+                <strong>LocalStorage Available:</strong>{' '}
+                {typeof Storage !== 'undefined' ? 'Yes' : 'No'}
               </div>
             </div>
           </details>

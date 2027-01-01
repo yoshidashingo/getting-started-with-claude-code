@@ -32,6 +32,10 @@ dist-ssr
 
 # Testing
 coverage
+playwright-report
+test-results
+lighthouse-reports
+.lighthouseci
 .nyc_output
 
 # Build outputs

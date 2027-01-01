@@ -22,7 +22,10 @@ interface ErrorBoundaryProps {
 /**
  * アプリケーション全体のエラーをキャッチするエラーバウンダリコンポーネント
  */
-export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+export class ErrorBoundary extends Component<
+  ErrorBoundaryProps,
+  ErrorBoundaryState
+> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
     this.state = {
@@ -55,28 +58,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       this.props.onError(error, errorInfo);
     }
 
-    // 本番環境では外部のエラー監視サービスに送信
-    if (process.env.NODE_ENV === 'production') {
-      this.reportErrorToService(error, errorInfo);
-    }
-  }
-
-  /**
-   * エラーを外部サービスに報告（実装例）
-   */
-  private reportErrorToService(error: Error, errorInfo: ErrorInfo): void {
-    // 実際の実装では、Sentry、LogRocket、Bugsnagなどのサービスを使用
-    const errorReport = {
-      message: error.message,
-      stack: error.stack,
-      componentStack: errorInfo.componentStack,
-      timestamp: new Date().toISOString(),
-      userAgent: navigator.userAgent,
-      url: window.location.href,
-    };
-
-    // 例: fetch('/api/errors', { method: 'POST', body: JSON.stringify(errorReport) });
-    console.log('Error report:', errorReport);
+    // 本番で外部の監視サービスへ送る場合は onError から呼び出す。
   }
 
   /**
@@ -103,7 +85,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   private toggleErrorDetails = (): void => {
     const details = document.getElementById('error-details');
     if (details) {
-      details.style.display = details.style.display === 'none' ? 'block' : 'none';
+      details.style.display =
+        details.style.display === 'none' ? 'block' : 'none';
     }
   };
 
@@ -121,12 +104,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <div className={styles.errorIcon} aria-hidden="true">
               ⚠️
             </div>
-            
+
             <div className={styles.errorContent}>
-              <h1 className={styles.errorTitle}>
-                申し訳ございません
-              </h1>
-              
+              <h1 className={styles.errorTitle}>申し訳ございません</h1>
+
               <p className={styles.errorMessage}>
                 予期しないエラーが発生しました。ページを再読み込みするか、しばらく時間をおいてから再度お試しください。
               </p>
@@ -139,7 +120,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 >
                   再試行
                 </button>
-                
+
                 <button
                   type="button"
                   onClick={this.handleReload}
@@ -150,7 +131,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               </div>
 
               {/* 開発環境でのエラー詳細 */}
-              {process.env.NODE_ENV === 'development' && this.state.error && (
+              {import.meta.env.DEV && this.state.error && (
                 <div className={styles.errorDetails}>
                   <button
                     type="button"
@@ -159,15 +140,19 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                   >
                     エラー詳細を表示
                   </button>
-                  
-                  <div id="error-details" className={styles.detailsContent} style={{ display: 'none' }}>
+
+                  <div
+                    id="error-details"
+                    className={styles.detailsContent}
+                    style={{ display: 'none' }}
+                  >
                     <div className={styles.errorInfo}>
                       <h3>エラーメッセージ:</h3>
                       <pre className={styles.errorText}>
                         {this.state.error.message}
                       </pre>
                     </div>
-                    
+
                     {this.state.error.stack && (
                       <div className={styles.errorInfo}>
                         <h3>スタックトレース:</h3>
@@ -176,7 +161,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                         </pre>
                       </div>
                     )}
-                    
+
                     {this.state.errorInfo?.componentStack && (
                       <div className={styles.errorInfo}>
                         <h3>コンポーネントスタック:</h3>

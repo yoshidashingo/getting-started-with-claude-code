@@ -56,7 +56,8 @@
 - [ ] ページリロード後にデータが保持される
 - [ ] ブラウザ再起動後にデータが保持される
 - [ ] LocalStorage容量制限時の適切なエラーハンドリング
-- [ ] LocalStorage無効時のフォールバック動作
+- [ ] LocalStorageを読めないとき、上書きせずエラーを表示する
+- [ ] 別タブで変更したあとに保存すると、上書きせず再読み込みを促す
 
 ### ✅ 統計情報
 - [ ] 総ユーザー数が正しく表示される
@@ -200,10 +201,12 @@
 - [ ] SEO: 90以上
 
 ### ✅ Core Web Vitals
-- [ ] First Contentful Paint: 1.8秒以下
-- [ ] Largest Contentful Paint: 2.5秒以下
-- [ ] First Input Delay: 100ms以下
-- [ ] Cumulative Layout Shift: 0.1以下
+実際の利用者のデータを75パーセンタイル（4人中3人が満たす値）で評価します。手元のLighthouseではINPを測れないため、Total Blocking Timeを目安にします。
+
+- [ ] Largest Contentful Paint（LCP）: 2.5秒以下
+- [ ] Interaction to Next Paint（INP）: 200ms以下
+- [ ] Cumulative Layout Shift（CLS）: 0.1以下
+- [ ] 補助指標 First Contentful Paint（FCP）: 1.8秒以下
 
 ### ✅ コード品質
 - [ ] ESLintエラーがゼロ
@@ -263,11 +266,11 @@
 ## 🔧 テスト実行コマンド
 
 ```bash
-# 全テストの実行
-npm run test
+# 全テストを1回実行
+npm test -- --run
 
-# カバレッジ付きテスト
-npm run test:coverage
+# カバレッジ付きテスト（80%未満なら失敗）
+npm run test:coverage -- --run
 
 # E2Eテスト
 npm run test:e2e
@@ -288,14 +291,14 @@ npm run format:check
 npm run build
 
 # 全品質チェック
-npm run test && npm run type-check && npm run lint && npm run build
+npm test -- --run && npm run type-check && npm run lint && npm run build
 ```
 
 ## 📊 品質レポート
 
 テスト完了後、以下のレポートを確認してください：
 
-- `coverage/lcov-report/index.html` - テストカバレッジレポート
+- `coverage/index.html` - テストカバレッジレポート
 - `playwright-report/index.html` - E2Eテストレポート
 - `lighthouse-reports/` - Lighthouseレポート
 - `test-results/` - テスト結果詳細

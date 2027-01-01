@@ -58,7 +58,7 @@
 
 /* カラーバリエーション */
 .statCard.color-blue {
-  border-left: 4px solid #3182ce;
+  border-left: 4px solid #2b6cb0;
 }
 
 .statCard.color-green {
@@ -205,7 +205,7 @@
 }
 
 .searchTerm {
-  color: #3182ce;
+  color: #2b6cb0;
   background: #ebf8ff;
   padding: 2px 6px;
   border-radius: 4px;
@@ -446,10 +446,18 @@
   animation: fadeInUp 0.3s ease-out;
 }
 
-.statCard:nth-child(1) { animation-delay: 0ms; }
-.statCard:nth-child(2) { animation-delay: 100ms; }
-.statCard:nth-child(3) { animation-delay: 200ms; }
-.statCard:nth-child(4) { animation-delay: 300ms; }
+.statCard:nth-child(1) {
+  animation-delay: 0ms;
+}
+.statCard:nth-child(2) {
+  animation-delay: 100ms;
+}
+.statCard:nth-child(3) {
+  animation-delay: 200ms;
+}
+.statCard:nth-child(4) {
+  animation-delay: 300ms;
+}
 
 .searchEfficiency {
   animation: fadeInUp 0.4s ease-out;
@@ -468,38 +476,74 @@
 }
 
 /* 高コントラストモード対応 */
-@media (prefers-contrast: high) {
+@media (prefers-contrast: more) {
   .statCard {
     border-width: 2px;
   }
 
   .statCard.color-blue {
     border-left-width: 6px;
-    border-left-color: #000080;
   }
 
   .statCard.color-green {
     border-left-width: 6px;
-    border-left-color: #008000;
   }
 
   .statCard.color-purple {
     border-left-width: 6px;
-    border-left-color: #800080;
   }
 
   .statCard.color-orange {
     border-left-width: 6px;
+  }
+
+  .searchTerm {
+    background: #ffff00;
+    color: #000000;
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: light) {
+  .statCard.color-blue {
+    border-left-color: #000080;
+  }
+
+  .statCard.color-green {
+    border-left-color: #008000;
+  }
+
+  .statCard.color-purple {
+    border-left-color: #800080;
+  }
+
+  .statCard.color-orange {
     border-left-color: #ff8c00;
   }
 
   .statValue {
     color: #000000;
   }
+}
 
-  .searchTerm {
-    background: #ffff00;
-    color: #000000;
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  .statCard.color-blue {
+    border-left-color: #90cdf4;
+  }
+
+  .statCard.color-green {
+    border-left-color: #9ae6b4;
+  }
+
+  .statCard.color-purple {
+    border-left-color: #d6bcfa;
+  }
+
+  .statCard.color-orange {
+    border-left-color: #fbd38d;
+  }
+
+  .statValue {
+    color: #ffffff;
   }
 }
 

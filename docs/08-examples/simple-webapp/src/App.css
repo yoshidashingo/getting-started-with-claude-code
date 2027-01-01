@@ -61,7 +61,7 @@ h6 {
 
 /* フォーカス表示の統一 */
 *:focus {
-  outline: 2px solid #3182ce;
+  outline: 2px solid #2b6cb0;
   outline-offset: 2px;
 }
 
@@ -102,7 +102,7 @@ select {
 input:focus,
 textarea:focus,
 select:focus {
-  border-color: #3182ce;
+  border-color: #2b6cb0;
   outline: none;
   box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.1);
 }
@@ -143,12 +143,12 @@ select:disabled {
 
 /* 選択テキストのスタイル */
 ::selection {
-  background-color: #3182ce;
+  background-color: #2b6cb0;
   color: #ffffff;
 }
 
 ::-moz-selection {
-  background-color: #3182ce;
+  background-color: #2b6cb0;
   color: #ffffff;
 }
 
@@ -204,9 +204,8 @@ select:disabled {
 }
 
 /* 高コントラストモード対応 */
-@media (prefers-contrast: high) {
+@media (prefers-contrast: more) {
   *:focus {
-    outline: 3px solid #000000;
     outline-offset: 2px;
   }
 
@@ -214,18 +213,12 @@ select:disabled {
   textarea,
   select {
     border-width: 2px;
-    border-color: #000000;
   }
 
   input:focus,
   textarea:focus,
   select:focus {
-    border-color: #000080;
     box-shadow: none;
-  }
-
-  button {
-    border: 2px solid #000000;
   }
 
   ::selection {
@@ -236,6 +229,50 @@ select:disabled {
   ::-moz-selection {
     background-color: #ffff00;
     color: #000000;
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: light) {
+  *:focus {
+    outline: 3px solid #000000;
+  }
+
+  input,
+  textarea,
+  select {
+    border-color: #000000;
+  }
+
+  input:focus,
+  textarea:focus,
+  select:focus {
+    border-color: #000080;
+  }
+
+  button {
+    border: 2px solid #000000;
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  *:focus {
+    outline: 3px solid #ffffff;
+  }
+
+  input,
+  textarea,
+  select {
+    border-color: #ffffff;
+  }
+
+  input:focus,
+  textarea:focus,
+  select:focus {
+    border-color: #90cdf4;
+  }
+
+  button {
+    border: 2px solid #ffffff;
   }
 }
 
@@ -266,11 +303,11 @@ select:disabled {
   }
 
   a[href]:after {
-    content: " (" attr(href) ")";
+    content: ' (' attr(href) ')';
   }
 
   abbr[title]:after {
-    content: " (" attr(title) ")";
+    content: ' (' attr(title) ')';
   }
 
   pre,

@@ -18,7 +18,7 @@ global.IntersectionObserver = vi.fn().mockImplementation(() => ({
 // matchMedia のモック
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
-  value: vi.fn().mockImplementation(query => ({
+  value: vi.fn().mockImplementation((query) => ({
     matches: false,
     media: query,
     onchange: null,
@@ -85,53 +85,3 @@ afterEach(() => {
   vi.clearAllMocks();
   localStorageMock.clear();
 });
-
-// グローバルなテストユーティリティ
-export const createMockUser = (overrides = {}) => ({
-  id: 'test-user-id',
-  name: 'Test User',
-  email: 'test@example.com',
-  createdAt: new Date('2023-01-01T00:00:00Z'),
-  updatedAt: new Date('2023-01-01T00:00:00Z'),
-  ...overrides,
-});
-
-export const createMockUsers = (count = 3) => {
-  return Array.from({ length: count }, (_, index) =>
-    createMockUser({
-      id: `user-${index + 1}`,
-      name: `User ${index + 1}`,
-      email: `user${index + 1}@example.com`,
-    })
-  );
-};
-
-// カスタムレンダラー（必要に応じて）
-import { render } from '@testing-library/react';
-import { ReactElement } from 'react';
-
-export const renderWithProviders = (ui: ReactElement, options = {}) => {
-  // 将来的にContext Providerが必要になった場合はここに追加
-  return render(ui, options);
-};
-
-// テスト用のユーティリティ関数
-export const waitForLoadingToFinish = () => {
-  return new Promise(resolve => setTimeout(resolve, 0));
-};
-
-export const mockAsyncOperation = <T>(
-  result: T,
-  delay = 0,
-  shouldReject = false
-): Promise<T> => {
-  return new Promise((resolve, reject) => {
-    setTimeout(() => {
-      if (shouldReject) {
-        reject(new Error('Mock async operation failed'));
-      } else {
-        resolve(result);
-      }
-    }, delay);
-  });
-};

@@ -34,11 +34,13 @@ describe('storage utilities', () => {
   describe('loadUsersFromStorage', () => {
     it('should return empty array when no data exists', () => {
       localStorageMock.getItem.mockReturnValue(null);
-      
+
       const result = loadUsersFromStorage();
-      
+
       expect(result).toEqual([]);
-      expect(localStorageMock.getItem).toHaveBeenCalledWith('userManagementApp_users');
+      expect(localStorageMock.getItem).toHaveBeenCalledWith(
+        'userManagementApp_users'
+      );
     });
 
     it('should parse and return users with converted dates', () => {
@@ -55,21 +57,31 @@ describe('storage utilities', () => {
         version: '1.0.0',
         lastUpdated: '2023-01-01T00:00:00.000Z',
       };
-      
+
       localStorageMock.getItem.mockReturnValue(JSON.stringify(mockData));
-      
+
       const result = loadUsersFromStorage();
-      
+
       expect(result).toHaveLength(1);
       expect(result[0].createdAt).toBeInstanceOf(Date);
       expect(result[0].updatedAt).toBeInstanceOf(Date);
     });
 
     it('restores a legacy user array without overwriting it', () => {
-      localStorageMock.getItem.mockReturnValue(JSON.stringify([
-        { id: '1', name: 'A', email: 'a@example.com', createdAt: '2025-01-01', updatedAt: '2025-01-02' },
-      ]));
-      expect(loadUsersFromStorage()).toMatchObject([{ name: 'A', createdAt: new Date('2025-01-01') }]);
+      localStorageMock.getItem.mockReturnValue(
+        JSON.stringify([
+          {
+            id: '1',
+            name: 'A',
+            email: 'a@example.com',
+            createdAt: '2025-01-01',
+            updatedAt: '2025-01-02',
+          },
+        ])
+      );
+      expect(loadUsersFromStorage()).toMatchObject([
+        { name: 'A', createdAt: new Date('2025-01-01') },
+      ]);
       expect(localStorageMock.setItem).not.toHaveBeenCalled();
     });
 
@@ -78,7 +90,7 @@ describe('storage utilities', () => {
       const onError = vi.fn();
       const result = loadUsersFromStorage(onError);
       expect(onError).toHaveBeenCalledOnce();
-      
+
       expect(result).toEqual([]);
     });
   });
@@ -108,15 +120,19 @@ describe('storage utilities', () => {
         throw new Error('Storage full');
       });
 
-      expect(() => saveUsersToStorage([])).toThrow('データの保存に失敗しました');
+      expect(() => saveUsersToStorage([])).toThrow(
+        'データの保存に失敗しました'
+      );
     });
   });
 
   describe('clearUsersFromStorage', () => {
     it('should remove users from localStorage', () => {
       clearUsersFromStorage();
-      
-      expect(localStorageMock.removeItem).toHaveBeenCalledWith('userManagementApp_users');
+
+      expect(localStorageMock.removeItem).toHaveBeenCalledWith(
+        'userManagementApp_users'
+      );
     });
   });
 
@@ -124,7 +140,7 @@ describe('storage utilities', () => {
     it('should generate unique IDs', () => {
       const id1 = generateId();
       const id2 = generateId();
-      
+
       expect(id1).toBeTruthy();
       expect(id2).toBeTruthy();
       expect(id1).not.toBe(id2);
@@ -157,7 +173,7 @@ describe('storage utilities', () => {
 
     it('should handle invalid dates', () => {
       const invalidDate = new Date('invalid');
-      
+
       expect(formatDate(invalidDate)).toBe('不明');
     });
   });
@@ -209,21 +225,21 @@ describe('storage utilities', () => {
 
     it('should filter users by name', () => {
       const result = filterUsers(users, 'John');
-      
+
       expect(result).toHaveLength(1);
       expect(result[0].name).toBe('John Doe');
     });
 
     it('should filter users by email', () => {
       const result = filterUsers(users, 'test.com');
-      
+
       expect(result).toHaveLength(1);
       expect(result[0].email).toBe('jane@test.com');
     });
 
     it('should be case insensitive', () => {
       const result = filterUsers(users, 'JOHN');
-      
+
       expect(result).toHaveLength(1);
       expect(result[0].name).toBe('John Doe');
     });
@@ -232,14 +248,16 @@ describe('storage utilities', () => {
   describe('highlightText', () => {
     it('should return unhighlighted text when query is empty', () => {
       const result = highlightText('Hello World', '');
-      
+
       expect(result.highlighted).toBe(false);
-      expect(result.parts).toEqual([{ text: 'Hello World', isHighlight: false }]);
+      expect(result.parts).toEqual([
+        { text: 'Hello World', isHighlight: false },
+      ]);
     });
 
     it('should highlight matching text', () => {
       const result = highlightText('Hello World', 'World');
-      
+
       expect(result.highlighted).toBe(true);
       expect(result.parts).toEqual([
         { text: 'Hello ', isHighlight: false },
@@ -249,17 +267,26 @@ describe('storage utilities', () => {
 
     it('should handle case insensitive matching', () => {
       const result = highlightText('Hello World', 'world');
-      
+
       expect(result.highlighted).toBe(true);
       expect(result.parts[1].text).toBe('World');
     });
 
     it('should handle no matches', () => {
       const result = highlightText('Hello World', 'xyz');
-      
+
       expect(result.highlighted).toBe(false);
-      expect(result.parts).toEqual([{ text: 'Hello World', isHighlight: false }]);
+      expect(result.parts).toEqual([
+        { text: 'Hello World', isHighlight: false },
+      ]);
     });
+  });
+
+  it('should highlight only the trimmed query', () => {
+    expect(highlightText('Hello World', ' Hello ').parts).toEqual([
+      { text: 'Hello', isHighlight: true },
+      { text: ' World', isHighlight: false },
+    ]);
   });
 
   describe('sortUsers', () => {
@@ -289,28 +316,28 @@ describe('storage utilities', () => {
 
     it('should sort by name ascending', () => {
       const result = sortUsers(users, 'name', 'asc');
-      
-      expect(result.map(u => u.name)).toEqual(['Alice', 'Bob', 'Charlie']);
+
+      expect(result.map((u) => u.name)).toEqual(['Alice', 'Bob', 'Charlie']);
     });
 
     it('should sort by name descending', () => {
       const result = sortUsers(users, 'name', 'desc');
-      
-      expect(result.map(u => u.name)).toEqual(['Charlie', 'Bob', 'Alice']);
+
+      expect(result.map((u) => u.name)).toEqual(['Charlie', 'Bob', 'Alice']);
     });
 
     it('should sort by createdAt', () => {
       const result = sortUsers(users, 'createdAt', 'asc');
-      
+
       expect(result[0].name).toBe('Charlie');
       expect(result[2].name).toBe('Bob');
     });
 
     it('should not mutate original array', () => {
-      const originalOrder = users.map(u => u.name);
+      const originalOrder = users.map((u) => u.name);
       sortUsers(users, 'name', 'asc');
-      
-      expect(users.map(u => u.name)).toEqual(originalOrder);
+
+      expect(users.map((u) => u.name)).toEqual(originalOrder);
     });
   });
 

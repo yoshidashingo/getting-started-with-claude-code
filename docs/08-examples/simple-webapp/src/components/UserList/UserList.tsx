@@ -12,11 +12,12 @@ interface UserListProps {
   /** 検索クエリ（ハイライト用） */
   searchQuery?: string;
   /** ユーザー編集時のコールバック関数 */
-  onEditUser: (id: string, input: UpdateUserInput) => Promise<{ success: boolean; errors?: string[] }>;
+  onEditUser: (
+    id: string,
+    input: UpdateUserInput
+  ) => Promise<{ success: boolean; errors?: string[] }>;
   /** ユーザー削除時のコールバック関数 */
   onDeleteUser: (id: string) => Promise<{ success: boolean; error?: string }>;
-  /** ローディング状態 */
-  isLoading?: boolean;
   /** エラーメッセージ */
   error?: string | null;
   /** リストが無効化されているかどうか */
@@ -38,64 +39,57 @@ export const UserList: React.FC<UserListProps> = ({
   searchQuery = '',
   onEditUser,
   onDeleteUser,
-  isLoading = false,
   error = null,
   disabled = false,
   emptyStateConfig,
 }) => {
   // ユーザーリストのソート（作成日時の降順）
   const sortedUsers = useMemo(() => {
-    return [...users].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    return [...users].sort(
+      (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
+    );
   }, [users]);
 
   // 空状態の設定
   const emptyState = useMemo(() => {
     const hasSearchQuery = searchQuery.trim().length > 0;
-    
+
     return {
-      title: emptyStateConfig?.title || (hasSearchQuery ? '検索結果が見つかりません' : 'ユーザーがいません'),
-      description: emptyStateConfig?.description || (
-        hasSearchQuery 
+      title:
+        emptyStateConfig?.title ||
+        (hasSearchQuery ? '検索結果が見つかりません' : 'ユーザーがいません'),
+      description:
+        emptyStateConfig?.description ||
+        (hasSearchQuery
           ? `「${searchQuery}」に一致するユーザーが見つかりませんでした。別のキーワードで検索してみてください。`
-          : '新しいユーザーを追加して始めましょう。上のフォームからユーザー情報を入力できます。'
-      ),
+          : '新しいユーザーを追加して始めましょう。上のフォームからユーザー情報を入力できます。'),
       showAddButton: emptyStateConfig?.showAddButton ?? !hasSearchQuery,
       onAddClick: emptyStateConfig?.onAddClick,
     };
   }, [searchQuery, emptyStateConfig]);
 
-  // ローディング状態
-  if (isLoading) {
-    return (
-      <div className={styles.container}>
-        <div className={styles.loading}>
-          <div className={styles.spinner} aria-hidden="true" />
-          <p className={styles.loadingText}>ユーザー情報を読み込み中...</p>
-        </div>
+  // エラー表示。一覧があるときは上に並べ、編集中のカードを残す。
+  const errorMessage = error && (
+    <div className={styles.error} role="alert">
+      <div className={styles.errorIcon} aria-hidden="true">
+        ⚠️
       </div>
-    );
-  }
+      <div className={styles.errorContent}>
+        <h3 className={styles.errorTitle}>エラーが発生しました</h3>
+        <p className={styles.errorMessage}>{error}</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className={styles.retryButton}
+        >
+          ページを再読み込み
+        </button>
+      </div>
+    </div>
+  );
 
-  // エラー状態
-  if (error) {
-    return (
-      <div className={styles.container}>
-        <div className={styles.error} role="alert">
-          <div className={styles.errorIcon} aria-hidden="true">⚠️</div>
-          <div className={styles.errorContent}>
-            <h3 className={styles.errorTitle}>エラーが発生しました</h3>
-            <p className={styles.errorMessage}>{error}</p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className={styles.retryButton}
-            >
-              ページを再読み込み
-            </button>
-          </div>
-        </div>
-      </div>
-    );
+  if (errorMessage && sortedUsers.length === 0) {
+    return <div className={styles.container}>{errorMessage}</div>;
   }
 
   // 空状態
@@ -125,12 +119,15 @@ export const UserList: React.FC<UserListProps> = ({
   // ユーザーリスト表示
   return (
     <div className={styles.container}>
+      {errorMessage}
+
       {/* リストヘッダー */}
       <div className={styles.listHeader}>
         <h2 className={styles.listTitle}>
           {searchQuery.trim() ? (
             <>
-              「<span className={styles.searchQuery}>{searchQuery}</span>」の検索結果
+              「<span className={styles.searchQuery}>{searchQuery}</span>
+              」の検索結果
             </>
           ) : (
             'ユーザー一覧'
@@ -142,10 +139,12 @@ export const UserList: React.FC<UserListProps> = ({
       </div>
 
       {/* ユーザーリスト */}
-      <div 
+      <div
         className={`${styles.userList} ${disabled ? styles.disabled : ''}`}
         role="list"
-        aria-label={searchQuery.trim() ? `${searchQuery}の検索結果` : 'ユーザー一覧'}
+        aria-label={
+          searchQuery.trim() ? `${searchQuery}の検索結果` : 'ユーザー一覧'
+        }
       >
         {sortedUsers.map((user, index) => (
           <div
@@ -180,9 +179,7 @@ export const UserList: React.FC<UserListProps> = ({
               )}
             </>
           ) : (
-            <>
-              全 {sortedUsers.length} 件のユーザーを表示中
-            </>
+            <>全 {sortedUsers.length} 件のユーザーを表示中</>
           )}
         </div>
       </div>

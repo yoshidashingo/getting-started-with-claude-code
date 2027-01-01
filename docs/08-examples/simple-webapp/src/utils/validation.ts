@@ -1,4 +1,8 @@
-import { CreateUserInput, UpdateUserInput, ValidationError } from '../types/user';
+import {
+  CreateUserInput,
+  UpdateUserInput,
+  ValidationError,
+} from '../types/user';
 import { isValidEmail, isValidName } from './storage';
 
 /**
@@ -92,8 +96,11 @@ export const validateUpdateUserInput = (
       // 現在のメールアドレスと異なる場合のみ重複チェック
       const emailToCheck = input.email.toLowerCase();
       const currentEmailLower = currentEmail?.toLowerCase();
-      
-      if (emailToCheck !== currentEmailLower && existingEmails.includes(emailToCheck)) {
+
+      if (
+        emailToCheck !== currentEmailLower &&
+        existingEmails.includes(emailToCheck)
+      ) {
         errors.push({
           field: 'email',
           message: 'このメールアドレスは既に使用されています',

@@ -35,7 +35,7 @@
 }
 
 .inputContainer.focused:not(.error) {
-  border-color: #3182ce;
+  border-color: #2b6cb0;
   box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.1);
 }
 

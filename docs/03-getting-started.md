@@ -34,6 +34,8 @@ mkdir claude-first-read
 
 ### 3. 読み取りだけ試す
 
+画面の下に現在のモードが表示されます。自動（auto mode）では、多くの操作が確認なしで進みます。最初は `Shift+Tab` を押して、手動（manual mode on）に切り替えると、編集やコマンドの前に確認が出ます。
+
 次の一文を入力します。応答には契約の利用枠を使います。
 
 > note.txt を読み、書いてある英単語を順に答えてください。ファイルの作成・編集やシェルコマンドの実行はしないでください。
@@ -63,9 +65,8 @@ mkdir claude-first-read
 問題が解決しない場合は、以下のリソースを活用してください：
 
 - **公式ドキュメント**: [Claude Code Docs](https://code.claude.com/docs/en/overview)
-- **コミュニティフォーラム**: [Claude Community](https://community.claude.ai)
-- **GitHub Issues**: [Claude Code Issues](https://github.com/anthropic/claude-code/issues)
-- **サポートチケット**: [Contact Support](https://support.claude.ai)
+- **GitHub Issues**: [Claude Code Issues](https://github.com/anthropics/claude-code/issues)
+- **サポートチケット**: [Contact Support](https://support.claude.com)
 
 ---
 

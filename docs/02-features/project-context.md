@@ -1,482 +1,102 @@
 # プロジェクトコンテキスト理解
 
-Claude Codeの大規模プロジェクト対応機能について説明します。複数ファイル間の依存関係理解とアーキテクチャパターンの認識により、一貫性のある開発を実現できます。
+ファイルがたくさんあるプロジェクトで、Claudeに必要なことを理解してもらう方法を説明します。
 
-## プロジェクトコンテキスト理解とは
+Claude Codeはプロジェクト全体を最初から記憶しているわけではありません。必要なファイルを検索して読みながら理解するため、見落としもあります。大きな変更では「影響を受けるファイルを先に挙げて」と頼み、自分でも確かめてください。
 
-プロジェクトコンテキスト理解は、単一のファイルではなく、プロジェクト全体の構造、依存関係、設計パターンを理解する機能です。これにより、既存のアーキテクチャに適合した一貫性のあるコードを生成・編集できます。
+## 知らないプロジェクトを読む
 
-### 主な特徴
+初めて見るプロジェクトは、大きな流れから聞きます。
 
-- **全体構造の把握**: プロジェクトのフォルダ構造とファイル関係を理解
-- **依存関係の追跡**: モジュール間の依存関係を正確に把握
-- **パターン認識**: 既存のアーキテクチャパターンやコーディング規約を識別
-- **一貫性の維持**: プロジェクト全体で統一されたスタイルを保持
-
-## 理解できるプロジェクト構造
-
-### 1. フロントエンドプロジェクト
-
-#### React プロジェクト
 ```
-src/
-├── components/           # 再利用可能なコンポーネント
-│   ├── common/          # 共通コンポーネント
-│   ├── forms/           # フォーム関連
-│   └── layout/          # レイアウト関連
-├── pages/               # ページコンポーネント
-├── hooks/               # カスタムフック
-├── services/            # API通信
-├── store/               # 状態管理
-├── types/               # 型定義
-├── utils/               # ユーティリティ関数
-└── constants/           # 定数定義
+このプロジェクトが何をするものか、初めて見る人に説明してください。
+
+- 起動とテストの方法
+- 主なフォルダの役割
+- 利用者が予約を送ってから保存されるまでに通るファイルの順番
+
+それぞれ、根拠になるファイルを示してください。分からないことは「不明」と書いてください。
 ```
 
-**理解される内容:**
-- コンポーネントの階層構造
-- Propsの型定義パターン
-- 状態管理の方法（Redux、Zustand、Context API）
-- ルーティング構造
-- スタイリング手法（CSS Modules、Styled Components、Tailwind）
+説明を読んだら、示されたファイルを2つか3つ開き、合っているか確かめます。READMEが古く、実際のコードと違うこともあります。
 
-#### Vue.js プロジェクト
+## 今ある書き方に合わせる
+
+「よい書き方で」と頼むと、一般的な書き方になり、周りのコードと合わなくなります。**お手本のファイル**を示します。
+
 ```
-src/
-├── components/          # コンポーネント
-├── views/              # ページビュー
-├── router/             # ルーティング
-├── store/              # Vuex/Pinia
-├── composables/        # Composition API
-├── plugins/            # プラグイン
-└── assets/             # 静的ファイル
+タグを登録する画面を作ります。@src/features/category/ と同じ構成と書き方に合わせてください。
+
+始める前に、次を教えてください。
+- 合わせる点（ファイルの分け方、名前、エラーの扱い、テスト）
+- カテゴリーと違うため、そのまま使えない点
 ```
 
-### 2. バックエンドプロジェクト
+お手本が古い書き方のこともあります。「新しく作るときも、この書き方でよいですか」と、詳しい人に聞いておくと安心です。
 
-#### Node.js Express
-```
-src/
-├── controllers/         # コントローラー
-├── services/           # ビジネスロジック
-├── models/             # データモデル
-├── routes/             # ルーティング
-├── middleware/         # ミドルウェア
-├── config/             # 設定
-├── utils/              # ユーティリティ
-└── types/              # 型定義
-```
+## 影響する範囲を調べる
 
-#### Python Django
+変更する前に、使っている場所を挙げてもらいます。
+
 ```
-project/
-├── apps/               # アプリケーション
-│   ├── models.py       # データモデル
-│   ├── views.py        # ビュー
-│   ├── serializers.py  # シリアライザー
-│   └── urls.py         # URL設定
-├── settings/           # 設定
-├── static/             # 静的ファイル
-└── templates/          # テンプレート
+User の name を、familyName と givenName に分けたいです。まだ変更しないでください。
+
+- name を使っている場所を、読む、書く、表示する、に分けて挙げる
+- データベース、API、保存済みのデータ、テストへの影響
+- 検索で見つけられない使い方（文字列で名前を組み立てているなど）がありそうな場所
 ```
 
-## 実践的な活用例
+見落としを減らすために、別の方法でも確かめます。TypeScriptなら、型を先に変えて `npx tsc --noEmit` を実行すると、直す場所がエラーとして出ます。プロジェクトによっては、`npm run build` や `npx tsc -b` で確かめます。型のないところや、保存済みのデータは見つかりません。
 
-### 例1: 既存パターンに従った新機能追加
+## お互いに読み込んでいるファイルを直す
 
-**プロジェクト構造の理解:**
+AがBを読み込み、BもAを読み込む状態を、循環参照といいます。起動の順番によって、値が `undefined` になることがあります。
+
 ```
-src/
-├── components/
-│   ├── UserCard.tsx
-│   ├── ProductCard.tsx
-│   └── OrderCard.tsx
-├── hooks/
-│   ├── useUser.ts
-│   ├── useProduct.ts
-│   └── useOrder.ts
-├── services/
-│   ├── userService.ts
-│   ├── productService.ts
-│   └── orderService.ts
-└── types/
-    ├── user.ts
-    ├── product.ts
-    └── order.ts
+src/ の中で、お互いに読み込んでいるファイルを探してください。
+それぞれ、両方から使うものを3つ目のファイルに移せるかを考え、
+動きを変えずに直せる案を1つ示してください。
 ```
 
-**プロンプト:**
-```
-このプロジェクトの既存パターンに従って、
-カテゴリ管理機能を追加してください。
+## 必要なことだけを渡す
 
-既存のUser、Product、Orderと同様の構造で：
-- CategoryCardコンポーネント
-- useCategoryフック
-- categoryService
-- category型定義
+Claudeが一度に覚えておける量には限りがあります。関係のない情報が増えると、大切なことを見落としやすくなります。
 
-を作成してください。
-```
+| 場面 | 方法 |
+|---|---|
+| 読むファイルが決まっている | `@src/app.ts` のように指定する |
+| 別の作業に移る | `/clear` で会話を新しくする |
+| 長い調査をする | サブエージェントに任せ、結果だけを受け取る |
+| 毎回同じ説明をしている | [CLAUDE.md](memory-management.md)に書く |
+| 今の使用量を知りたい | `/context` で確かめる |
 
-**生成される一貫したコード:**
+`CLAUDE.md` には、コードを読めば分かることを書きません。コマンド、分かりにくい約束、その理由だけを書きます。
 
-```typescript
-// types/category.ts
-export interface Category {
-  id: string;
-  name: string;
-  description: string;
-  parentId?: string;
-  isActive: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-}
+## 1つのリポジトリに複数のアプリがあるとき
 
-export interface CreateCategoryRequest {
-  name: string;
-  description: string;
-  parentId?: string;
-}
+作業するアプリのフォルダでClaude Codeを始めると、関係のない部分を読みにくくなります。
 
-export interface UpdateCategoryRequest extends Partial<CreateCategoryRequest> {
-  isActive?: boolean;
-}
+```bash
+cd apps/web
+claude
 ```
 
-```typescript
-// services/categoryService.ts
-import { apiClient } from './apiClient';
-import { Category, CreateCategoryRequest, UpdateCategoryRequest } from '../types/category';
+上のフォルダの `CLAUDE.md` も読み込まれるので、共通の約束はリポジトリの一番上に、アプリごとの約束は `apps/web/CLAUDE.md` に書けます。
 
-export const categoryService = {
-  async getAll(): Promise<Category[]> {
-    const response = await apiClient.get<Category[]>('/categories');
-    return response.data;
-  },
+複数のアプリにまたがる変更では、リポジトリの一番上で始め、順番を決めてもらいます。
 
-  async getById(id: string): Promise<Category> {
-    const response = await apiClient.get<Category>(`/categories/${id}`);
-    return response.data;
-  },
-
-  async create(data: CreateCategoryRequest): Promise<Category> {
-    const response = await apiClient.post<Category>('/categories', data);
-    return response.data;
-  },
-
-  async update(id: string, data: UpdateCategoryRequest): Promise<Category> {
-    const response = await apiClient.put<Category>(`/categories/${id}`, data);
-    return response.data;
-  },
-
-  async delete(id: string): Promise<void> {
-    await apiClient.delete(`/categories/${id}`);
-  }
-};
+```
+予約に「備考」を足します。apps/api と apps/web の両方に関係します。
+途中で片方だけを公開しても壊れない順番で、作業を分けてください。
 ```
 
-```typescript
-// hooks/useCategory.ts
-import { useState, useEffect } from 'react';
-import { Category } from '../types/category';
-import { categoryService } from '../services/categoryService';
-import { useNotification } from './useNotification';
+## 理解できているか確かめる
 
-export const useCategory = () => {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const { showNotification } = useNotification();
+- [ ] 説明に、根拠になるファイルが示されている
+- [ ] 挙げられたファイルが実際にある
+- [ ] 「ほかに影響はありません」を、そのまま信じず、検索やテストで確かめた
 
-  const fetchCategories = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await categoryService.getAll();
-      setCategories(data);
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'カテゴリの取得に失敗しました';
-      setError(errorMessage);
-      showNotification(errorMessage, 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchCategories();
-  }, []);
-
-  return {
-    categories,
-    loading,
-    error,
-    refetch: fetchCategories
-  };
-};
-```
-
-### 例2: アーキテクチャパターンの継承
-
-**既存のClean Architecture構造:**
-```
-src/
-├── domain/
-│   ├── entities/
-│   ├── repositories/
-│   └── usecases/
-├── infrastructure/
-│   ├── database/
-│   ├── external/
-│   └── repositories/
-├── presentation/
-│   ├── controllers/
-│   ├── middlewares/
-│   └── routes/
-└── application/
-    ├── dtos/
-    └── services/
-```
-
-**プロンプト:**
-```
-このClean Architectureパターンに従って、
-通知機能を実装してください。
-
-要件:
-- 通知の作成、取得、更新、削除
-- メール、SMS、プッシュ通知の送信
-- 通知テンプレート管理
-- 配信スケジューリング
-```
-
-**生成される構造化されたコード:**
-
-```typescript
-// domain/entities/Notification.ts
-export class Notification {
-  constructor(
-    public readonly id: string,
-    public readonly userId: string,
-    public readonly type: NotificationType,
-    public readonly title: string,
-    public readonly content: string,
-    public readonly scheduledAt?: Date,
-    public readonly sentAt?: Date,
-    public readonly status: NotificationStatus = NotificationStatus.PENDING
-  ) {}
-
-  public markAsSent(): Notification {
-    return new Notification(
-      this.id,
-      this.userId,
-      this.type,
-      this.title,
-      this.content,
-      this.scheduledAt,
-      new Date(),
-      NotificationStatus.SENT
-    );
-  }
-
-  public isScheduled(): boolean {
-    return this.scheduledAt !== undefined && this.scheduledAt > new Date();
-  }
-}
-```
-
-```typescript
-// domain/repositories/NotificationRepository.ts
-export interface NotificationRepository {
-  save(notification: Notification): Promise<void>;
-  findById(id: string): Promise<Notification | null>;
-  findByUserId(userId: string): Promise<Notification[]>;
-  findPendingNotifications(): Promise<Notification[]>;
-  delete(id: string): Promise<void>;
-}
-```
-
-```typescript
-// domain/usecases/SendNotificationUseCase.ts
-export class SendNotificationUseCase {
-  constructor(
-    private notificationRepository: NotificationRepository,
-    private notificationService: NotificationService
-  ) {}
-
-  async execute(request: SendNotificationRequest): Promise<void> {
-    const notification = new Notification(
-      generateId(),
-      request.userId,
-      request.type,
-      request.title,
-      request.content,
-      request.scheduledAt
-    );
-
-    await this.notificationRepository.save(notification);
-
-    if (!notification.isScheduled()) {
-      await this.notificationService.send(notification);
-      const sentNotification = notification.markAsSent();
-      await this.notificationRepository.save(sentNotification);
-    }
-  }
-}
-```
-
-## 依存関係の理解と管理
-
-### 1. モジュール間依存関係の追跡
-
-**プロンプト:**
-```
-以下のモジュールを修正する際の影響範囲を分析してください:
-
-修正対象: src/services/authService.ts
-
-このモジュールを使用している箇所:
-- src/hooks/useAuth.ts
-- src/components/LoginForm.tsx
-- src/middleware/authMiddleware.ts
-- src/pages/Dashboard.tsx
-
-修正内容: 認証トークンの形式変更
-```
-
-**分析結果:**
-```
-影響範囲分析:
-
-直接的な影響:
-1. useAuth.ts - トークン処理ロジックの更新が必要
-2. authMiddleware.ts - トークン検証ロジックの更新が必要
-
-間接的な影響:
-3. LoginForm.tsx - useAuthを使用、再テストが必要
-4. Dashboard.tsx - useAuthを使用、認証状態の確認が必要
-
-推奨対応順序:
-1. authService.tsの修正
-2. useAuth.tsの更新
-3. authMiddleware.tsの更新
-4. 関連コンポーネントのテスト
-5. 統合テストの実行
-```
-
-### 2. 循環依存の検出と解決
-
-**プロンプト:**
-```
-このプロジェクトで循環依存が発生していないか確認し、
-もし発見された場合は解決方法を提案してください。
-
-プロジェクト構造:
-[プロジェクト構造を提示]
-```
-
-## 設計パターンの認識と適用
-
-### 1. 既存パターンの識別
-
-Claude Codeが認識できる設計パターン：
-
-- **MVC/MVP/MVVM**: アーキテクチャパターン
-- **Repository Pattern**: データアクセス抽象化
-- **Factory Pattern**: オブジェクト生成
-- **Observer Pattern**: イベント通知
-- **Strategy Pattern**: アルゴリズム切り替え
-- **Decorator Pattern**: 機能拡張
-- **Singleton Pattern**: 単一インスタンス
-
-### 2. パターンに従った実装
-
-**プロンプト:**
-```
-このプロジェクトではRepository Patternを使用しています。
-同じパターンに従って、商品管理機能を実装してください。
-
-既存の実装例:
-[UserRepositoryの実装を提示]
-
-要件:
-- 商品の CRUD操作
-- 検索・フィルタリング機能
-- キャッシュ機能
-- エラーハンドリング
-```
-
-## 大規模プロジェクトでのベストプラクティス
-
-### 1. モジュール境界の尊重
-
-```typescript
-// 良い例: 適切な境界
-// domain層からinfrastructure層への依存なし
-export class UserService {
-  constructor(private userRepository: UserRepository) {}
-  
-  async createUser(userData: CreateUserRequest): Promise<User> {
-    // ビジネスロジックのみ
-    const user = new User(userData);
-    return await this.userRepository.save(user);
-  }
-}
-```
-
-### 2. 一貫したエラーハンドリング
-
-```typescript
-// プロジェクト全体で統一されたエラーハンドリング
-export class ApiError extends Error {
-  constructor(
-    public statusCode: number,
-    message: string,
-    public code?: string
-  ) {
-    super(message);
-    this.name = 'ApiError';
-  }
-}
-
-// 全てのサービスで同じパターンを使用
-export const handleApiError = (error: unknown): ApiError => {
-  if (error instanceof ApiError) {
-    return error;
-  }
-  
-  if (axios.isAxiosError(error)) {
-    return new ApiError(
-      error.response?.status || 500,
-      error.response?.data?.message || 'API Error'
-    );
-  }
-  
-  return new ApiError(500, 'Internal Server Error');
-};
-```
-
-### 3. 型安全性の維持
-
-```typescript
-// プロジェクト全体で一貫した型定義
-export interface ApiResponse<T> {
-  data: T;
-  message: string;
-  status: 'success' | 'error';
-  timestamp: string;
-}
-
-export interface PaginatedResponse<T> extends ApiResponse<T[]> {
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
-}
-```
+違っていたら、正しいことを伝え、次も必要になるなら `CLAUDE.md` に書きます。
 
 ## 次のステップ
 
@@ -492,3 +112,5 @@ export interface PaginatedResponse<T> extends ApiResponse<T[]> {
 - [ファイル編集](file-editing.md) - 既存コードの修正
 - [外部ツール連携](integration-tools.md) - プロジェクト管理ツールとの連携
 - [体系的な開発プロセス](../06-development-process/README.md) - 設計原則の管理
+
+**タグ** #中級者 #コンテキスト

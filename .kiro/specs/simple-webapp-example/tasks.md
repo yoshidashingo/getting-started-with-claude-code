@@ -1,5 +1,9 @@
 # 実装計画
 
+> **作成当時の計画です。** 現在の実装とは違う部分があります。今の構成とコマンドは[サンプルアプリのREADME](../../../docs/08-examples/simple-webapp/README.md)と `package.json` を見てください。
+>
+> 完了した項目にも、後から変えたものがあります。`useLocalStorage`（3）は `useUsers` に統合しました。エラーの自動再試行（19）は削除しました。WCAGへの準拠（13）と、複数ブラウザでの確認（18）は、検証した記録がありません。
+
 - [x] 1. プロジェクト基盤とTypeScript型定義の作成
   - Vite + React + TypeScriptプロジェクトの初期化とディレクトリ構造の設定
   - User、CreateUserInput、UpdateUserInput、ValidationError等の基本型定義を作成
@@ -74,7 +78,7 @@
   - ユーザーフレンドリーなエラーメッセージ表示
   - _要件: 1, 4_
 
-- [x] 13. アクセシビリティ機能の実装
+- [ ] 13. アクセシビリティ機能の実装
   - WCAG 2.1 レベルAA準拠のアクセシビリティ機能を実装
   - キーボードナビゲーション、スクリーンリーダー対応
   - 適切なARIA属性とセマンティックHTML
@@ -99,12 +103,12 @@
   - _要件: 7_
 
 - [x] 17. テストコードの実装
-  - ユニットテスト（Jest + React Testing Library）の作成
+  - ユニットテスト（Vitest + React Testing Library）の作成
   - コンポーネントテストとカスタムフックテスト
   - E2Eテスト（Playwright）の基本シナリオ実装
   - _要件: 6_
 
-- [x] 18. 最終統合とQA
+- [ ] 18. 最終統合とQA
   - 全機能の統合テストと動作確認
   - ブラウザ互換性テスト（Chrome、Firefox、Safari、Edge）
   - パフォーマンステストとアクセシビリティ監査

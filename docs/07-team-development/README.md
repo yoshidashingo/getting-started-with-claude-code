@@ -95,3 +95,5 @@ Claude Codeを活用したチーム開発について説明します。チーム
 - [体系的な開発プロセス](../06-development-process/README.md) - 個人開発プロセスの基礎
 - [設計原則管理](../06-development-process/03-design-principles.md) - チーム設計原則
 - [外部ツール連携](../02-features/integration-tools.md) - チーム開発ツール
+
+**タグ** #中級者 #チーム開発

@@ -8,7 +8,9 @@ import styles from './UserForm.module.css';
  */
 interface UserFormProps {
   /** ユーザー追加時のコールバック関数 */
-  onAddUser: (input: CreateUserInput) => Promise<{ success: boolean; errors?: string[] }>;
+  onAddUser: (
+    input: CreateUserInput
+  ) => Promise<{ success: boolean; errors?: string[] }>;
   /** フォームが無効化されているかどうか */
   disabled?: boolean;
   /** プレースホルダーテキスト */
@@ -40,7 +42,7 @@ export const UserForm: React.FC<UserFormProps> = ({
     (field: keyof CreateUserInput) =>
       (event: React.ChangeEvent<HTMLInputElement>): void => {
         const value = event.target.value;
-        
+
         setFormData((prev) => ({
           ...prev,
           [field]: value,
@@ -92,7 +94,7 @@ export const UserForm: React.FC<UserFormProps> = ({
         } else {
           // エラー時はエラーメッセージを表示
           if (result.errors && result.errors.length > 0) {
-            setSubmitError(result.errors[0]);
+            setSubmitError(result.errors.join(' '));
           }
         }
       } catch (error) {
@@ -113,34 +115,32 @@ export const UserForm: React.FC<UserFormProps> = ({
   }, []);
 
   // キーボードショートカットハンドラー
-  const handleKeyDown = useCallback(
-    (event: React.KeyboardEvent): void => {
-      // Ctrl+Enter または Cmd+Enter で送信
-      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
-        event.preventDefault();
-        const form = event.currentTarget.closest('form');
-        if (form) {
-          form.requestSubmit();
-        }
+  const handleKeyDown = useCallback((event: React.KeyboardEvent): void => {
+    // 日本語入力の変換中は送信しない（229はSafari向け）。
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+
+    // Ctrl+Enter または Cmd+Enter で送信
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+      event.preventDefault();
+      const form = event.currentTarget.closest('form');
+      if (form) {
+        form.requestSubmit();
       }
-    },
-    []
-  );
+    }
+  }, []);
 
   // フィールドエラーの取得
   const nameError = getFieldError(errors, 'name');
   const emailError = getFieldError(errors, 'email');
 
   // 送信ボタンの無効化判定
-  const isSubmitDisabled = 
-    disabled || 
-    isSubmitting || 
-    !formData.name.trim() || 
-    !formData.email.trim();
+  // 送信中はdisabledにしない。フォーカスが外れ、キーボードで続けられなくなるため。
+  const isSubmitDisabled =
+    disabled || !formData.name.trim() || !formData.email.trim();
 
   return (
-    <form 
-      className={styles.form} 
+    <form
+      className={styles.form}
       onSubmit={handleSubmit}
       onKeyDown={handleKeyDown}
       noValidate
@@ -165,7 +165,8 @@ export const UserForm: React.FC<UserFormProps> = ({
             onChange={handleInputChange('name')}
             placeholder={placeholder.name || 'ユーザー名を入力'}
             className={`${styles.input} ${nameError ? styles.inputError : ''}`}
-            disabled={disabled || isSubmitting}
+            disabled={disabled}
+            readOnly={isSubmitting}
             maxLength={50}
             aria-describedby={nameError ? 'name-error' : undefined}
             aria-invalid={!!nameError}
@@ -190,7 +191,8 @@ export const UserForm: React.FC<UserFormProps> = ({
             onChange={handleInputChange('email')}
             placeholder={placeholder.email || 'example@email.com'}
             className={`${styles.input} ${emailError ? styles.inputError : ''}`}
-            disabled={disabled || isSubmitting}
+            disabled={disabled}
+            readOnly={isSubmitting}
             maxLength={100}
             aria-describedby={emailError ? 'email-error' : undefined}
             aria-invalid={!!emailError}
@@ -226,6 +228,7 @@ export const UserForm: React.FC<UserFormProps> = ({
           type="submit"
           className={styles.submitButton}
           disabled={isSubmitDisabled}
+          aria-disabled={isSubmitting}
           aria-label="ユーザーを追加"
         >
           {isSubmitting ? (

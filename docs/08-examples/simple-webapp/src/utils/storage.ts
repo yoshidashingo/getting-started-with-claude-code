@@ -19,11 +19,17 @@ interface StorageData {
 
 /**
  * LocalStorageからユーザーデータを読み込む
+ * @param onError - 読み込めなかったときに呼ぶ
+ * @param onRead - 読み込んだ文字列を受け取る。あとで変更の検出に使う
  * @returns ユーザー配列
  */
-export const loadUsersFromStorage = (onError?: () => void): User[] => {
+export const loadUsersFromStorage = (
+  onError?: () => void,
+  onRead?: (stored: string | null) => void
+): User[] => {
   try {
     const stored = localStorage.getItem(STORAGE_KEYS.USERS);
+    onRead?.(stored);
     if (!stored) {
       return [];
     }
@@ -31,11 +37,18 @@ export const loadUsersFromStorage = (onError?: () => void): User[] => {
     // 旧版は初回読み込みの直後に配列だけを書き戻すことがあった。
     const data: StorageData | User[] = JSON.parse(stored);
     const users = Array.isArray(data) ? data : data.users;
-    
+
     // 日付文字列をDateオブジェクトに変換
-    if (!Array.isArray(users) || users.some(user =>
-      typeof user?.id !== 'string' || typeof user.name !== 'string' || typeof user.email !== 'string'
-    )) throw new Error('Invalid user data');
+    if (
+      !Array.isArray(users) ||
+      users.some(
+        (user) =>
+          typeof user?.id !== 'string' ||
+          typeof user.name !== 'string' ||
+          typeof user.email !== 'string'
+      )
+    )
+      throw new Error('Invalid user data');
     return users.map((user) => ({
       ...user,
       createdAt: new Date(user.createdAt),
@@ -49,6 +62,21 @@ export const loadUsersFromStorage = (onError?: () => void): User[] => {
 };
 
 /**
+ * 保存されている文字列をそのまま返す。ほかのタブによる変更の検出に使う。
+ */
+export const readStoredUsers = (): string | null =>
+  localStorage.getItem(STORAGE_KEYS.USERS);
+
+/**
+ * 「確かめてから保存する」処理を、ほかのタブと重ならないように実行する。
+ * Web Locks APIがない環境（HTTPで開いたときなど）では、そのまま実行する。
+ */
+export const withUsersLock = async <T>(action: () => T): Promise<T> => {
+  const locks = (navigator as Partial<Navigator>).locks;
+  return locks ? await locks.request(STORAGE_KEYS.USERS, action) : action();
+};
+
+/**
  * LocalStorageにユーザーデータを保存する
  * @param users - 保存するユーザー配列
  */
@@ -59,11 +87,13 @@ export const saveUsersToStorage = (users: User[]): void => {
       version: '1.0.0',
       lastUpdated: new Date().toISOString(),
     };
-    
+
     localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(data));
   } catch (error) {
     console.error('Failed to save users to localStorage:', error);
-    throw new Error('データの保存に失敗しました。ブラウザの容量を確認してください。');
+    throw new Error(
+      'データの保存に失敗しました。ブラウザの容量を確認してください。'
+    );
   }
 };
 
@@ -83,7 +113,7 @@ export const clearUsersFromStorage = (): void => {
  * @returns 一意のID文字列
  */
 export const generateId = (): string => {
-  return Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 11);
 };
 
 /**
@@ -153,7 +183,7 @@ export const filterUsers = (users: User[], query: string): User[] => {
   }
 
   const lowercaseQuery = query.toLowerCase().trim();
-  
+
   return users.filter((user) => {
     return (
       user.name.toLowerCase().includes(lowercaseQuery) ||
@@ -168,7 +198,10 @@ export const filterUsers = (users: User[], query: string): User[] => {
  * @param query - 検索クエリ
  * @returns ハイライト情報を含むオブジェクト
  */
-export const highlightText = (text: string, query: string): {
+export const highlightText = (
+  text: string,
+  query: string
+): {
   highlighted: boolean;
   parts: Array<{ text: string; isHighlight: boolean }>;
 } => {
@@ -191,19 +224,19 @@ export const highlightText = (text: string, query: string): {
   }
 
   const parts = [];
-  
+
   if (index > 0) {
     parts.push({ text: text.slice(0, index), isHighlight: false });
   }
-  
+
   parts.push({
-    text: text.slice(index, index + query.length),
+    text: text.slice(index, index + lowercaseQuery.length),
     isHighlight: true,
   });
-  
-  if (index + query.length < text.length) {
+
+  if (index + lowercaseQuery.length < text.length) {
     parts.push({
-      text: text.slice(index + query.length),
+      text: text.slice(index + lowercaseQuery.length),
       isHighlight: false,
     });
   }

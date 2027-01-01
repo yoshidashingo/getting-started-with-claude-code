@@ -1,208 +1,121 @@
-# Claude Code ドキュメント 目次
+# 目次
 
-## 📚 完全目次
+すべての文書の一覧です。番号は章の番号で、読む順番ではありません。
 
-### 🚀 はじめに
-- [APIの模擬テストと実送信](08-examples/01-messages.md)
-- [AIの実装を独立評価する](14-spec-driven/06-change-review.md)
-- **[README.md](../README.md)** - Claude Code概要とクイックスタート
-- **[基本概念](01-basic-concepts.md)** - Claude Codeの基礎理解
-- **[セットアップガイド](03-getting-started.md)** - インストールと初期設定
-- **[クイックチュートリアル](04-quick-tutorial.md)** - 簡単なアプリ作成体験
+## 読む順番
 
-### ⚡ 機能詳細 ([02-features/](02-features/))
-- **[機能概要](02-features/README.md)** - 全機能の概要と学習パス
-- **[チャットインターフェース](02-features/chat-interface.md)** - 効果的な対話方法
-- **[コード生成](02-features/code-generation.md)** - 様々な言語でのコード生成
-- **[ファイル編集](02-features/file-editing.md)** - 既存コードの修正・リファクタリング
-- **[プロジェクトコンテキスト](02-features/project-context.md)** - 大規模プロジェクトの理解
-- **[デバッグサポート](02-features/debugging-support.md)** - エラー解析と修正提案
-- **[コードレビュー](02-features/code-review.md)** - 自動レビューと改善提案
-- **[外部ツール連携](02-features/integration-tools.md)** - Git、テストツール等との連携
-- **[スラッシュコマンド](02-features/slash-commands.md)** - 効率的なコマンド活用
-- **[セッション管理](02-features/session-management.md)** - 作業セッションの管理
-- **[メモリ管理](02-features/memory-management.md)** - コンテキストとメモリの活用
-- **[拡張思考](02-features/extended-thinking.md)** - 高度な思考支援機能
+### 初めて使う
 
-### 🧪 テスト基礎
-- **[テスト基礎](05-testing-basics.md)** - Playwright MCPでの自動テスト
+1. [基本概念](01-basic-concepts.md)
+2. [セットアップガイド](03-getting-started.md)
+3. [簡単なアプリ作成](04-quick-tutorial.md)
+4. [チャットインターフェース](02-features/chat-interface.md)
+5. [メモリ管理](02-features/memory-management.md)
 
-### 🔄 開発プロセス ([06-development-process/](06-development-process/))
-- **[開発プロセス概要](06-development-process/README.md)** - 体系的な開発手法
-- **[AIと要件定義](06-development-process/01-requirements-with-ai.md)** - AI支援による要件整理
-- **[AIと設計](06-development-process/02-design-with-ai.md)** - AI活用設計プロセス
-- **[設計原則管理](06-development-process/03-design-principles.md)** - CLAUDE.mdでの原則管理
-- **[個人設計原則](06-development-process/04-personal-guidelines.md)** - 個人用設計指針
-- **[AI設計レビュー](06-development-process/05-ai-design-review.md)** - AI支援レビュー手法
-- **[単体テスト](06-development-process/06-unit-testing.md)** - 単体テスト仕様書作成
-- **[結合テスト](06-development-process/07-integration-testing.md)** - 結合テスト仕様書作成
-- **[E2Eテスト](06-development-process/08-e2e-testing.md)** - E2Eテスト仕様書作成
-- **[ビルド自動化](06-development-process/09-build-automation.md)** - ビルド・デプロイ自動化
+### 自分の開発で使う
 
-### 👥 チーム開発 ([07-team-development/](07-team-development/))
-- **[チーム開発概要](07-team-development/README.md)** - チーム開発の全体像
-- **[チーム環境構築](07-team-development/01-team-setup.md)** - 開発環境統一とベストプラクティス
-- **[共有コンテキスト管理](07-team-development/03-shared-context.md)** - チーム知識の共有システム
-- **[大規模開発テクニック](07-team-development/05-large-scale-techniques.md)** - スケーラブルな開発手法
+1. [テスト基礎](05-testing-basics.md)
+2. [簡単なWebアプリ](08-examples/simple-webapp/README.md)
+3. [開発プロセス概要](06-development-process/README.md)
+4. [コードレビュー](02-features/code-review.md)
+5. [スペック駆動開発の概要](14-spec-driven/README.md)
 
-### 💡 サンプル・事例 ([08-examples/](08-examples/))
-- **[サンプル概要](08-examples/README.md)** - 実用的なコード例とテンプレート
-- **[簡単なWebアプリ](08-examples/simple-webapp/README.md)** - 基本的なWebアプリケーション開発
-- **[チーム開発テンプレート](08-examples/team-project-template/README.md)** - チーム開発用プロジェクトテンプレート
+### チームで使う
 
-### 🔧 トラブルシューティング・上級者向け
-- **[トラブルシューティング](09-troubleshooting.md)** - よくある問題と解決方法
-- **[上級者向けトピック](10-advanced-topics.md)** - 高度な活用テクニック
+1. [チーム環境構築](07-team-development/01-team-setup.md)
+2. [共有環境管理](07-team-development/02-shared-environment.md)
+3. [GitHub連携](07-team-development/04-github-integration.md)
+4. [エコシステム概要](13-ecosystem/README.md)
 
----
+全部を読む必要はありません。やりたいことが決まっているなら、[索引](INDEX.md)から探してください。
 
-## 📖 学習パス別ガイド
+## すべての文書
 
-### 🌱 初心者向け学習パス (推定時間: 4-6時間)
-1. **[README.md](../README.md)** (15分) - 全体概要の把握
-2. **[基本概念](01-basic-concepts.md)** (30分) - 基礎理解
-3. **[セットアップガイド](03-getting-started.md)** (45分) - 環境構築
-4. **[クイックチュートリアル](04-quick-tutorial.md)** (60分) - 実践体験
-5. **[チャットインターフェース](02-features/chat-interface.md)** (30分) - 基本的な使い方
-6. **[コード生成](02-features/code-generation.md)** (45分) - コード生成の基礎
-7. **[テスト基礎](05-testing-basics.md)** (60分) - テスト作成体験
+### はじめに
 
-### 🚀 実践開発パス (推定時間: 8-12時間)
-1. **初心者向けパス完了** (前提条件)
-2. **[ファイル編集](02-features/file-editing.md)** (45分) - 既存コード修正
-3. **[プロジェクトコンテキスト](02-features/project-context.md)** (30分) - 大規模プロジェクト理解
-4. **[デバッグサポート](02-features/debugging-support.md)** (45分) - エラー解決
-5. **[AIと要件定義](06-development-process/01-requirements-with-ai.md)** (60分) - 要件整理手法
-6. **[AIと設計](06-development-process/02-design-with-ai.md)** (90分) - 設計プロセス
-7. **[設計原則管理](06-development-process/03-design-principles.md)** (45分) - 原則管理
-8. **[単体テスト](06-development-process/06-unit-testing.md)** (60分) - テスト設計
-9. **[簡単なWebアプリ](08-examples/simple-webapp/README.md)** (120分) - 実践プロジェクト
+- [基本概念](01-basic-concepts.md) - できることと、用語
+- [セットアップガイド](03-getting-started.md) - インストールと最初の起動
+- [簡単なアプリ作成](04-quick-tutorial.md) - Todoアプリを作る
+- [テスト基礎](05-testing-basics.md) - 単体、画面、ブラウザのテスト
 
-### 👥 チーム開発パス (推定時間: 6-10時間)
-1. **実践開発パス完了** (前提条件)
-2. **[チーム開発概要](07-team-development/README.md)** (30分) - チーム開発の理解
-3. **[チーム環境構築](07-team-development/01-team-setup.md)** (90分) - 環境統一
-4. **[共有コンテキスト管理](07-team-development/03-shared-context.md)** (60分) - 知識共有
-5. **[コードレビュー](02-features/code-review.md)** (45分) - レビュー手法
-6. **[外部ツール連携](02-features/integration-tools.md)** (45分) - ツール統合
-7. **[チーム開発テンプレート](08-examples/team-project-template/README.md)** (120分) - 実践テンプレート
+### 機能
 
-### 🏗️ 大規模開発パス (推定時間: 10-15時間)
-1. **チーム開発パス完了** (前提条件)
-2. **[大規模開発テクニック](07-team-development/05-large-scale-techniques.md)** (180分) - スケーラブル開発
-3. **[結合テスト](06-development-process/07-integration-testing.md)** (60分) - 統合テスト
-4. **[E2Eテスト](06-development-process/08-e2e-testing.md)** (90分) - エンドツーエンドテスト
-5. **[ビルド自動化](06-development-process/09-build-automation.md)** (90分) - CI/CD構築
-6. **[上級者向けトピック](10-advanced-topics.md)** (120分) - 高度なテクニック
-7. **[メモリ管理](02-features/memory-management.md)** (45分) - 高度なメモリ活用
-8. **[拡張思考](02-features/extended-thinking.md)** (60分) - 思考支援活用
+- [機能概要](02-features/README.md) - 機能の一覧と学ぶ順番
+- [チャットインターフェース](02-features/chat-interface.md) - 伝わる頼み方
+- [コード生成](02-features/code-generation.md) - 新しいコードを作る
+- [ファイル編集](02-features/file-editing.md) - 今あるコードを直す
+- [プロジェクトコンテキスト](02-features/project-context.md) - プロジェクトを理解してもらう
+- [デバッグサポート](02-features/debugging-support.md) - エラーの原因を探す
+- [コードレビュー](02-features/code-review.md) - 差分を見直す
+- [外部ツール連携](02-features/integration-tools.md) - Git、CI、テスト
+- [スラッシュコマンド](02-features/slash-commands.md) - `/` で始まる命令
+- [セッション管理](02-features/session-management.md) - 会話の中断、再開、整理
+- [メモリ管理](02-features/memory-management.md) - `CLAUDE.md` と自動メモリ
+- [拡張思考](02-features/extended-thinking.md) - 難しい問題を考えさせる
 
----
+### 開発プロセス
 
-## 🎯 目的別クイックアクセス
+- [開発プロセス概要](06-development-process/README.md) - 要件からリリースまで
+- [AIと要件定義](06-development-process/01-requirements-with-ai.md) - 決めることを引き出す
+- [AIと設計](06-development-process/02-design-with-ai.md) - 設計の案を比べる
+- [設計原則管理](06-development-process/03-design-principles.md) - `CLAUDE.md` に約束を書く
+- [個人設計原則](06-development-process/04-personal-guidelines.md) - 自分用の指示
+- [AI設計レビュー](06-development-process/05-ai-design-review.md) - 設計の問題を探す
+- [単体テスト](06-development-process/06-unit-testing.md) - 関数と部品を確かめる
+- [結合テスト](06-development-process/07-integration-testing.md) - つながりを確かめる
+- [E2Eテスト](06-development-process/08-e2e-testing.md) - 利用者の操作を確かめる
+- [ビルド自動化](06-development-process/09-build-automation.md) - CIとデプロイ
 
-### 💻 開発作業中
-- **[デバッグサポート](02-features/debugging-support.md)** - エラーが発生した時
-- **[コードレビュー](02-features/code-review.md)** - コードレビュー時
-- **[ファイル編集](02-features/file-editing.md)** - 既存コード修正時
-- **[トラブルシューティング](09-troubleshooting.md)** - 問題解決時
+### チーム開発
 
-### 📋 プロジェクト計画
-- **[AIと要件定義](06-development-process/01-requirements-with-ai.md)** - 要件整理時
-- **[AIと設計](06-development-process/02-design-with-ai.md)** - 設計フェーズ
-- **[設計原則管理](06-development-process/03-design-principles.md)** - 原則策定時
+- [チーム開発概要](07-team-development/README.md) - チームで使うときの全体像
+- [チーム環境構築](07-team-development/01-team-setup.md) - 設定をそろえる
+- [共有環境管理](07-team-development/02-shared-environment.md) - 秘密情報とMCP
+- [共有コンテキスト管理](07-team-development/03-shared-context.md) - 決めたことを残す
+- [GitHub連携](07-team-development/04-github-integration.md) - Issue、PR、Actions
+- [大規模開発テクニック](07-team-development/05-large-scale-techniques.md) - 人とコードが増えたときの進め方
 
-### 🧪 テスト作成
-- **[テスト基礎](05-testing-basics.md)** - テスト入門
-- **[単体テスト](06-development-process/06-unit-testing.md)** - 単体テスト設計
-- **[結合テスト](06-development-process/07-integration-testing.md)** - 統合テスト設計
-- **[E2Eテスト](06-development-process/08-e2e-testing.md)** - E2Eテスト設計
+### サンプル
 
-### 👥 チーム作業
-- **[チーム環境構築](07-team-development/01-team-setup.md)** - チーム環境統一
-- **[共有コンテキスト管理](07-team-development/03-shared-context.md)** - 知識共有
-- **[外部ツール連携](02-features/integration-tools.md)** - ツール統合
+- [サンプル概要](08-examples/README.md) - サンプルの一覧
+- [簡単なWebアプリ](08-examples/simple-webapp/README.md) - Reactのユーザー管理アプリ
+- [Webアプリの開発ガイド](08-examples/simple-webapp/DEVELOPMENT.md) - コードの構成と変更のしかた
+- [Messages APIの呼び出し](08-examples/01-messages.md) - 模擬テストと実際の送信（任意）
+- [チーム開発の設計例](08-examples/team-project-template/README.md) - 構成案。動くファイルは含まない
 
-### 🚀 新機能学習
-- **[スラッシュコマンド](02-features/slash-commands.md)** - 効率的なコマンド
-- **[セッション管理](02-features/session-management.md)** - セッション活用
-- **[メモリ管理](02-features/memory-management.md)** - メモリ機能
-- **[拡張思考](02-features/extended-thinking.md)** - 思考支援
+### 困ったときと設定
+
+- [トラブルシューティング](09-troubleshooting.md) - よくある問題と直し方
+- [上級者向けトピック](10-advanced-topics.md) - 長い作業、同時進行、自動実行
+- [IDE統合](11-ide-integration.md) - VS CodeとJetBrains
+- [設定ファイル詳細](12-configuration.md) - 権限と環境変数
+
+### エコシステム
+
+- [エコシステム概要](13-ecosystem/README.md) - どの仕組みを選ぶか
+- [MCP基礎](13-ecosystem/01-mcp-basics.md) - 外部のサービスとつなぐ仕組み
+- [MCPサーバーの活用](13-ecosystem/02-mcp-servers.md) - 公開されているサーバーを使う
+- [MCPサーバーの自作](13-ecosystem/03-mcp-custom.md) - 小さなサーバーを作る
+- [スキル基礎](13-ecosystem/04-skills-basics.md) - 手順を再利用する
+- [スキルの自作](13-ecosystem/05-skills-custom.md) - 引数、補助ファイル、共有
+- [フック基礎](13-ecosystem/06-hooks-basics.md) - 決まったときに自動で動かす
+- [フック実践](13-ecosystem/07-hooks-practice.md) - 整形、保護、テストの例
+- [サブエージェント](13-ecosystem/08-subagents.md) - 別の会話に任せる
+- [プラグイン](13-ecosystem/09-plugins.md) - まとめて配る
+
+### スペック駆動開発
+
+- [スペック駆動開発の概要](14-spec-driven/README.md) - 仕様を残して進める
+- [.kiroの基礎](14-spec-driven/01-steering-basics.md) - 置き場所と読み込ませ方
+- [requirements.mdの作成](14-spec-driven/02-requirements-spec.md) - 受け入れ基準を書く
+- [design.mdの作成](14-spec-driven/03-design-spec.md) - 変えにくいことを決める
+- [tasks.mdの活用](14-spec-driven/04-tasks-spec.md) - 確かめられる大きさに分ける
+- [AIとの協働ワークフロー](14-spec-driven/05-ai-workflow.md) - 期限機能を最初から最後まで作る
+- [変更の独立評価](14-spec-driven/06-change-review.md) - 「できた」を別の目で確かめる演習
 
 ---
-
-## 📊 ドキュメント統計
-
-### 📈 コンテンツ概要
-- **総ドキュメント数**: 35+
-- **推定総読了時間**: 25-40時間
-- **学習パス数**: 4つ
-- **サンプルプロジェクト数**: 2つ
-
-### 🏷️ カテゴリ別分布
-- **基礎・入門**: 4ドキュメント (11%)
-- **機能詳細**: 12ドキュメント (34%)
-- **開発プロセス**: 9ドキュメント (26%)
-- **チーム開発**: 4ドキュメント (11%)
-- **サンプル・事例**: 4ドキュメント (11%)
-- **その他**: 2ドキュメント (6%)
-
-### ⏱️ 難易度別推定時間
-- **初心者レベル**: 4-6時間
-- **中級者レベル**: 8-12時間
-- **上級者レベル**: 10-15時間
-- **エキスパートレベル**: 15-25時間
-
----
-
-## 🔍 関連ドキュメント検索
-
-### 機能別関連性マップ
-```
-チャットインターフェース
-├── コード生成
-├── デバッグサポート
-└── 拡張思考
-
-プロジェクトコンテキスト
-├── ファイル編集
-├── 大規模開発テクニック
-└── 共有コンテキスト管理
-
-開発プロセス
-├── 要件定義
-├── 設計
-├── テスト
-└── 自動化
-
-チーム開発
-├── 環境構築
-├── 知識共有
-├── 大規模開発
-└── プロジェクトテンプレート
-```
-
-### 学習順序の推奨関係
-```
-基本概念 → セットアップ → チュートリアル
-    ↓
-機能詳細 → 開発プロセス → 実践プロジェクト
-    ↓
-チーム開発 → 大規模開発 → 上級テクニック
-```
-
----
-
----
-
-**ナビゲーション:**
-- ⬅️ 前へ: [設定ファイル詳細](12-configuration.md) - 詳細なカスタマイズ
-- ➡️ 次へ: [索引](INDEX.md) - キーワード別索引
 
 **関連ドキュメント:**
-- [README](../README.md) - Claude Code初心者ガイド
-- [索引](INDEX.md) - キーワード別索引
-- [タグシステム](TAGS.md) - 検索性向上のためのタグ付け
-
-**最終更新**: 2024年1月
-**メンテナンス**: このドキュメントは新しいコンテンツ追加時に自動更新されます
+- [README](../README.md) - この教材の入口
+- [索引](INDEX.md) - 言葉から探す
+- [タグ](TAGS.md) - 難しさと話題から探す
