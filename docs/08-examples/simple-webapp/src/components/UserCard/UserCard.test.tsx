@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import styles from './UserCard.module.css';
 import { UserCard } from './UserCard';
 import { User } from '@/types/user';
 
@@ -57,8 +58,8 @@ describe('UserCard', () => {
     const user = userEvent.setup();
     render(<UserCard {...defaultProps} />);
 
-    const displayInfo = screen.getByText('John Doe').closest('.displayInfo');
-    await user.dblClick(displayInfo!);
+    const displayInfo = screen.getByText('John Doe');
+    await user.dblClick(displayInfo);
 
     expect(screen.getByDisplayValue('John Doe')).toBeInTheDocument();
   });
@@ -125,7 +126,8 @@ describe('UserCard', () => {
     const nameInput = screen.getByDisplayValue('John Doe');
     
     // Enterキーで保存
-    await user.type(nameInput, '{Enter}');
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Jane Doe{Enter}');
 
     await waitFor(() => {
       expect(mockOnEdit).toHaveBeenCalled();
@@ -188,7 +190,7 @@ describe('UserCard', () => {
     render(<UserCard {...defaultProps} searchQuery="John" />);
 
     const highlightedText = screen.getByText('John');
-    expect(highlightedText).toHaveClass('highlight');
+    expect(highlightedText).toHaveClass(styles.highlight);
   });
 
   it('should be disabled when disabled prop is true', () => {
@@ -223,7 +225,8 @@ describe('UserCard', () => {
     await user.click(saveButton);
 
     await waitFor(() => {
-      expect(screen.getByText('名前は必須です')).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent('ユーザー名は必須です');
+      expect(mockOnEdit).not.toHaveBeenCalled();
     });
   });
 
@@ -256,12 +259,17 @@ describe('UserCard', () => {
     const editButton = screen.getByLabelText(/John Doeを編集/);
     await user.click(editButton);
 
+    const input = screen.getByDisplayValue('John Doe');
+    await user.clear(input);
+    await user.type(input, 'Jane Doe');
+
     // 保存を試行
     const saveButton = screen.getByText('保存');
     await user.click(saveButton);
 
     await waitFor(() => {
-      expect(screen.getByText('予期しないエラーが発生しました')).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent('予期しないエラーが発生しました');
+      expect(input).toHaveValue('Jane Doe');
     });
   });
 

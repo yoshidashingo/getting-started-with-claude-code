@@ -28,7 +28,7 @@ Object.defineProperty(window, 'localStorage', {
 
 describe('storage utilities', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
   });
 
   describe('loadUsersFromStorage', () => {
@@ -63,6 +63,14 @@ describe('storage utilities', () => {
       expect(result).toHaveLength(1);
       expect(result[0].createdAt).toBeInstanceOf(Date);
       expect(result[0].updatedAt).toBeInstanceOf(Date);
+    });
+
+    it('restores a legacy user array without overwriting it', () => {
+      localStorageMock.getItem.mockReturnValue(JSON.stringify([
+        { id: '1', name: 'A', email: 'a@example.com', createdAt: '2025-01-01', updatedAt: '2025-01-02' },
+      ]));
+      expect(loadUsersFromStorage()).toMatchObject([{ name: 'A', createdAt: new Date('2025-01-01') }]);
+      expect(localStorageMock.setItem).not.toHaveBeenCalled();
     });
 
     it('should handle parsing errors gracefully', () => {

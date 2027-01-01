@@ -28,10 +28,12 @@ export const loadUsersFromStorage = (): User[] => {
       return [];
     }
 
-    const data: StorageData = JSON.parse(stored);
+    // 旧版は初回読み込みの直後に配列だけを書き戻すことがあった。
+    const data: StorageData | User[] = JSON.parse(stored);
+    const users = Array.isArray(data) ? data : data.users;
     
     // 日付文字列をDateオブジェクトに変換
-    return data.users.map((user) => ({
+    return users.map((user) => ({
       ...user,
       createdAt: new Date(user.createdAt),
       updatedAt: new Date(user.updatedAt),
@@ -87,6 +89,7 @@ export const generateId = (): string => {
  */
 export const formatDate = (date: Date): string => {
   try {
+    if (Number.isNaN(date.getTime())) return '不明';
     const now = new Date();
     const diffInMs = now.getTime() - date.getTime();
     const diffInMinutes = Math.floor(diffInMs / (1000 * 60));
