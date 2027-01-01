@@ -1,6 +1,6 @@
 ---
 name: editorial-chief
-description: 日本語の教材を編集方針に沿って見直す。Markdownを大きく変更したあと、または文章のレビューを頼まれたときに使う。ファイルは変更しない。
+description: 日本語の教材を編集方針に沿って見直す。Markdownを大きく変更したあと、または文章のレビューを頼まれたときに使います。ファイルは変更しません。
 tools: Read, Grep, Glob
 ---
 
