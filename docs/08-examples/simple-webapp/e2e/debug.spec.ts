@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Debug Test', () => {
-  test('should debug the current state of the app', async ({ page }) => {
+  test('should debug the current state of the app', async ({ page }, testInfo) => {
     // console.logをキャッチ
     page.on('console', msg => console.log(`BROWSER LOG: ${msg.text()}`));
     
@@ -34,7 +34,7 @@ test.describe('Debug Test', () => {
     console.log(`Error alert elements: ${errorElements}`);
     
     // スクリーンショットを取得
-    await page.screenshot({ path: 'current-state.png', fullPage: true });
+    await page.screenshot({ path: testInfo.outputPath('current-state.png'), fullPage: true });
     
     console.log('✅ Debug information collected');
   });
