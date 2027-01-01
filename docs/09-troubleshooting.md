@@ -26,57 +26,26 @@ node -e "for (const name of ['ANTHROPIC_API_KEY','ANTHROPIC_MODEL']) console.log
 
 ## アプリからのAPI利用
 
-### 4. レスポンス遅延・タイムアウト
+### 4. タイムアウトとレート制限
 
-#### 問題: "Request timeout"
-**原因**: ネットワーク問題またはAPI負荷
+自分のアプリからAPIを呼ぶときは、公式のSDKを使います。SDKは、通信エラーや混雑（429、500番台）のとき、間隔を空けて自動で再試行します。
 
-**解決方法**:
-```typescript
-// タイムアウト設定の調整
-const client = new ClaudeClient(apiKey, {
-  timeout: 60000, // 60秒に延長
-  retries: 3,     // リトライ回数
+```js
+import Anthropic from '@anthropic-ai/sdk';
+
+const client = new Anthropic({
+  timeout: 60_000, // 60秒
+  maxRetries: 3,
 });
-
-// 指数バックオフでのリトライ
-const retryWithBackoff = async (fn: () => Promise<any>, maxRetries = 3) => {
-  for (let i = 0; i < maxRetries; i++) {
-    try {
-      return await fn();
-    } catch (error) {
-      if (i === maxRetries - 1) throw error;
-      await new Promise(resolve => setTimeout(resolve, Math.pow(2, i) * 1000));
-    }
-  }
-};
 ```
 
-### 5. レート制限エラー
+自分でも再試行の処理を重ねると、回数が掛け算で増えます。どちらか一方にしてください。キーの誤り（401）や入力の誤り（400）は、再試行しても直りません。
 
-#### 問題: "Rate limit exceeded"
-**解決方法**:
-```typescript
-// レート制限対応
-class RateLimitedClient {
-  private lastRequest = 0;
-  private minInterval = 1000; // 1秒間隔
+429が続くときは、同時に送る数を減らし、契約の上限を[公式のレート制限](https://platform.claude.com/docs/en/api/rate-limits)で確認します。
 
-  async makeRequest(prompt: string) {
-    const now = Date.now();
-    const timeSinceLastRequest = now - this.lastRequest;
-    
-    if (timeSinceLastRequest < this.minInterval) {
-      await new Promise(resolve => 
-        setTimeout(resolve, this.minInterval - timeSinceLastRequest)
-      );
-    }
-    
-    this.lastRequest = Date.now();
-    return await this.client.generateCode(prompt);
-  }
-}
-```
+### 5. Claude Codeの利用上限
+
+Claude Codeで上限のメッセージが出たときは、`/usage` で利用状況と再開の時刻を確認します。`/clear` で不要な会話を切り離す、`/effort` を下げる、といった方法で消費を抑えられます。
 
 ## コード生成関連
 
@@ -130,9 +99,9 @@ React TypeScriptでログイン機能を作成してください。
 [エラーが発生しているコード]
 
 環境情報:
-- TypeScript: 5.0.0
-- React: 18.2.0
-- Node.js: 18.16.0
+- TypeScript: [npx tsc --version の結果]
+- React: [package.json の値]
+- Node.js: [node --version の結果]
 
 エラーの原因を特定して修正してください。
 ```
@@ -144,30 +113,14 @@ React TypeScriptでログイン機能を作成してください。
 #### 問題: Claude Codeの応答が遅い
 **解決方法**:
 
-```typescript
-// プロジェクトコンテキストの最適化
-const optimizeContext = {
-  // 重要なファイルのみ含める
-  includeFiles: [
-    'src/types/**/*.ts',
-    'src/components/**/*.tsx',
-    'package.json',
-    'tsconfig.json'
-  ],
-  
-  // 除外するファイル
-  excludeFiles: [
-    'node_modules/**',
-    'dist/**',
-    '**/*.test.ts',
-    '**/*.spec.ts'
-  ]
-};
-```
+1. `/context` で、会話が長くなりすぎていないか確かめる。別の作業に移るなら `/clear` を使う
+2. 「プロジェクト全体を見て」ではなく、調べるフォルダやファイルを指定する
+3. 生成されたファイルや大きなログを読ませない
+4. 難しくない作業では `/effort` を下げる
 
 **段階的なプロンプト:**
 ```
-# 大きなタスクを分割
+次の順に、1つずつ進めてください。1つ終わるごとに止まって結果を見せてください。
 1. まず基本的な型定義を作成
 2. 次にコアロジックを実装
 3. 最後にUI コンポーネントを作成
@@ -199,12 +152,12 @@ const optimizeContext = {
 
 ### 10. ランタイムエラーの解決
 
-#### 問題: "Cannot read property of undefined"
+#### 問題: "Cannot read properties of undefined"
 **デバッグプロンプト:**
 ```
 以下のランタイムエラーを解決してください：
 
-エラー: Cannot read property 'name' of undefined
+エラー: Cannot read properties of undefined (reading 'name')
 発生箇所: UserProfile.tsx:25
 関連コード:
 [エラー発生箇所のコード]
@@ -257,7 +210,8 @@ const optimizeContext = {
 期待する動作:
 [テストで確認したい動作]
 
-テストを修正して、正しく動作するようにしてください。
+テストと実装のどちらが期待と違うかを先に説明し、原因のある側を直してください。
+テストを消したり、条件を緩めたりしないでください。
 ```
 
 ## デプロイ関連
@@ -267,8 +221,8 @@ const optimizeContext = {
 #### 問題: "Build failed"
 **解決方法**:
 ```bash
-# 詳細なエラー情報を取得
-npm run build -- --verbose
+# エラーの最初の1件から読む
+npm run build
 
 # TypeScriptエラーの確認
 npx tsc --noEmit
@@ -283,8 +237,10 @@ npm run lint
 **チェック項目:**
 ```typescript
 // 環境変数の確認
-console.log('Environment:', process.env.NODE_ENV);
-console.log('API URL:', process.env.REACT_APP_API_URL);
+// Viteでは VITE_ で始まる変数だけがブラウザのコードに渡る。
+// 利用者に見えるので、秘密情報は入れない。
+console.log('Mode:', import.meta.env.MODE);
+console.log('API URL:', import.meta.env.VITE_API_URL);
 
 // ビルド設定の確認
 // vite.config.ts
@@ -292,7 +248,7 @@ export default defineConfig({
   base: '/your-app/', // 本番環境のベースパス
   build: {
     outDir: 'dist',
-    sourcemap: true, // デバッグ用
+    sourcemap: 'hidden', // 調査用。公開先には配置しない
   }
 });
 ```
@@ -321,46 +277,18 @@ export default defineConfig({
 この問題の原因と解決方法を教えてください。
 ```
 
-### 3. 予防策の実装
-```typescript
-// エラーハンドリングの強化
-const safeApiCall = async (apiFunction: () => Promise<any>) => {
-  try {
-    return await apiFunction();
-  } catch (error) {
-    console.error('API Error:', error);
-    // エラー報告サービスに送信
-    errorReporting.captureException(error);
-    throw error;
-  }
-};
+### 3. 予防策
 
-// 型安全性の向上
-interface ApiResponse<T> {
-  data: T;
-  error?: string;
-  status: number;
-}
-
-// バリデーションの追加
-const validateInput = (input: unknown): input is ValidInput => {
-  return typeof input === 'object' && input !== null;
-};
-```
+直したあとに、同じ問題が再び起きたら失敗するテストを追加します。外部から届くデータは、使う前に形を確かめます。
 
 ## サポートリソース
 
-### 公式リソース
-- [Claude公式ドキュメント](https://docs.anthropic.com/)
-- [Claude APIリファレンス](https://docs.anthropic.com/claude/reference/)
-
-### コミュニティ
-- [Claude Community Forum](https://community.anthropic.com/)
-- [GitHub Discussions](https://github.com/anthropic/claude-code/discussions)
-
-### 緊急時の連絡先
-- サポートチケット: support@anthropic.com
-- 障害情報: status.anthropic.com
+- [Claude Codeの公式ドキュメント](https://code.claude.com/docs/en/overview)
+- [Claude Codeのトラブルシューティング](https://code.claude.com/docs/en/troubleshooting)
+- [Claude APIの公式ドキュメント](https://platform.claude.com/docs/en/home)
+- [GitHub Issues](https://github.com/anthropics/claude-code/issues)（公開の場所なので、秘密情報を書かない）
+- [ヘルプセンター](https://support.claude.com/)
+- [稼働状況](https://status.claude.com/)
 
 ---
 
@@ -372,3 +300,5 @@ const validateInput = (input: unknown): input is ValidInput => {
 - [セットアップガイド](03-getting-started.md) - 基本的な環境構築
 - [デバッグサポート](02-features/debugging-support.md) - 詳細なデバッグ手法
 - [設定ファイル詳細](12-configuration.md) - 詳細なカスタマイズ
+
+**タグ** #初心者 #問題解決

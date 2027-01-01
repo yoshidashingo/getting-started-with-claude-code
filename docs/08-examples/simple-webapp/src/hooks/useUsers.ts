@@ -1,9 +1,15 @@
 import { useRef, useState, useCallback, useMemo } from 'react';
-import { User, CreateUserInput, UpdateUserInput, UserStats } from '../types/user';
+import {
+  User,
+  CreateUserInput,
+  UpdateUserInput,
+  UserStats,
+} from '../types/user';
 import {
   generateId,
   filterUsers,
   loadUsersFromStorage,
+  readStoredUsers,
   saveUsersToStorage,
 } from '../utils/storage';
 import {
@@ -33,9 +39,14 @@ interface UseUsersReturn {
 
   // CRUD操作
   /** ユーザーを追加 */
-  addUser: (input: CreateUserInput) => Promise<{ success: boolean; errors?: string[] }>;
+  addUser: (
+    input: CreateUserInput
+  ) => Promise<{ success: boolean; errors?: string[] }>;
   /** ユーザーを更新 */
-  updateUser: (id: string, input: UpdateUserInput) => Promise<{ success: boolean; errors?: string[] }>;
+  updateUser: (
+    id: string,
+    input: UpdateUserInput
+  ) => Promise<{ success: boolean; errors?: string[] }>;
   /** ユーザーを削除 */
   deleteUser: (id: string) => Promise<{ success: boolean; error?: string }>;
 
@@ -62,19 +73,34 @@ export const useUsers = (): UseUsersReturn => {
   // 配列とメタデータの二重書き込みを避け、保存が成功してから表示を更新する。
   const [initial] = useState(() => {
     let failed = false;
-    const data = loadUsersFromStorage(() => { failed = true; });
-    return { data, failed };
+    const data = loadUsersFromStorage(() => {
+      failed = true;
+    });
+    return { data, failed, raw: failed ? null : readStoredUsers() };
   });
-  const loadError = initial.failed ? 'データを読み込めません。上書きを防ぐため保存を停止しました。' : null;
+  const loadError = initial.failed
+    ? 'データを読み込めません。上書きを防ぐため保存を停止しました。'
+    : null;
   const [users, setUsers] = useState(initial.data);
   // 同じレンダー内で次の操作が来ても、最後に保存した一覧から始める。
   const saved = useRef(users);
-  const persist = useCallback((next: User[]) => {
-    if (loadError) throw new Error(loadError);
-    saveUsersToStorage(next);
-    saved.current = next;
-    setUsers(next);
-  }, [loadError]);
+  const lastSeen = useRef(initial.raw);
+  const persist = useCallback(
+    (next: User[]) => {
+      if (loadError) throw new Error(loadError);
+      // 別タブの変更を古い一覧で上書きしない。
+      if (readStoredUsers() !== lastSeen.current) {
+        throw new Error(
+          'ほかのタブでデータが変更されました。ページを再読み込みしてからやり直してください。'
+        );
+      }
+      saveUsersToStorage(next);
+      lastSeen.current = readStoredUsers();
+      saved.current = next;
+      setUsers(next);
+    },
+    [loadError]
+  );
 
   // ローカル状態
   const [searchQuery, setSearchQueryState] = useState('');
@@ -102,7 +128,9 @@ export const useUsers = (): UseUsersReturn => {
 
   // ユーザーを追加
   const addUser = useCallback(
-    async (input: CreateUserInput): Promise<{ success: boolean; errors?: string[] }> => {
+    async (
+      input: CreateUserInput
+    ): Promise<{ success: boolean; errors?: string[] }> => {
       try {
         const users = saved.current;
         setIsOperating(true);
@@ -136,7 +164,10 @@ export const useUsers = (): UseUsersReturn => {
       } catch (cause) {
         const errorMessage = 'ユーザーの追加に失敗しました';
         // フォーム内に表示し、編集中の入力を一覧ごと破棄しない。
-        const errors = cause instanceof Error ? [errorMessage, cause.message] : [errorMessage];
+        const errors =
+          cause instanceof Error
+            ? [errorMessage, cause.message]
+            : [errorMessage];
         return { success: false, errors };
       } finally {
         setIsOperating(false);
@@ -147,7 +178,10 @@ export const useUsers = (): UseUsersReturn => {
 
   // ユーザーを更新
   const updateUser = useCallback(
-    async (id: string, input: UpdateUserInput): Promise<{ success: boolean; errors?: string[] }> => {
+    async (
+      id: string,
+      input: UpdateUserInput
+    ): Promise<{ success: boolean; errors?: string[] }> => {
       try {
         const users = saved.current;
         setIsOperating(true);
@@ -196,7 +230,10 @@ export const useUsers = (): UseUsersReturn => {
 
         return { success: true };
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'ユーザーの更新に失敗しました';
+        const errorMessage =
+          error instanceof Error
+            ? error.message
+            : 'ユーザーの更新に失敗しました';
         // フォーム内に表示し、編集中の入力を一覧ごと破棄しない。
         return { success: false, errors: [errorMessage] };
       } finally {
@@ -229,7 +266,10 @@ export const useUsers = (): UseUsersReturn => {
 
         return { success: true };
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'ユーザーの削除に失敗しました';
+        const errorMessage =
+          error instanceof Error
+            ? error.message
+            : 'ユーザーの削除に失敗しました';
         setOperationError(errorMessage);
         return {
           success: false,
@@ -282,7 +322,8 @@ export const useUsers = (): UseUsersReturn => {
 
       persist([]);
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'データのクリアに失敗しました';
+      const errorMessage =
+        error instanceof Error ? error.message : 'データのクリアに失敗しました';
       setOperationError(errorMessage);
     } finally {
       setIsOperating(false);

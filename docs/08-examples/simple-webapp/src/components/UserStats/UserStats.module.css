@@ -58,7 +58,7 @@
 
 /* カラーバリエーション */
 .statCard.color-blue {
-  border-left: 4px solid #3182ce;
+  border-left: 4px solid #2b6cb0;
 }
 
 .statCard.color-green {
@@ -205,7 +205,7 @@
 }
 
 .searchTerm {
-  color: #3182ce;
+  color: #2b6cb0;
   background: #ebf8ff;
   padding: 2px 6px;
   border-radius: 4px;
@@ -446,10 +446,18 @@
   animation: fadeInUp 0.3s ease-out;
 }
 
-.statCard:nth-child(1) { animation-delay: 0ms; }
-.statCard:nth-child(2) { animation-delay: 100ms; }
-.statCard:nth-child(3) { animation-delay: 200ms; }
-.statCard:nth-child(4) { animation-delay: 300ms; }
+.statCard:nth-child(1) {
+  animation-delay: 0ms;
+}
+.statCard:nth-child(2) {
+  animation-delay: 100ms;
+}
+.statCard:nth-child(3) {
+  animation-delay: 200ms;
+}
+.statCard:nth-child(4) {
+  animation-delay: 300ms;
+}
 
 .searchEfficiency {
   animation: fadeInUp 0.4s ease-out;
@@ -468,7 +476,7 @@
 }
 
 /* 高コントラストモード対応 */
-@media (prefers-contrast: high) {
+@media (prefers-contrast: more) {
   .statCard {
     border-width: 2px;
   }

@@ -253,14 +253,24 @@ Python FastAPIでユーザー管理APIを作成してください。
 - SQLAlchemyでのデータベース操作
 ```
 
-**生成されるコード:**
+**生成されるコードの例（抜粋）:**
+
+`User` モデルとデータベース接続は別ファイルにある前提です。このままでは動きません。認証もないので、公開する前に必ず追加します。
+
 ```python
 from fastapi import FastAPI, HTTPException, Depends, Query
 from sqlalchemy.orm import Session
 from typing import List, Optional
-from pydantic import BaseModel, EmailStr
-from datetime import datetime
+from pydantic import BaseModel, ConfigDict, EmailStr
+from datetime import datetime, timezone
 import math
+
+from pwdlib import PasswordHash  # pip install "pwdlib[argon2]"
+
+from .database import get_db
+from .models import User
+
+password_hash = PasswordHash.recommended()
 
 # Pydanticモデル
 class UserBase(BaseModel):
@@ -280,8 +290,7 @@ class UserResponse(UserBase):
     created_at: datetime
     updated_at: datetime
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class UserListResponse(BaseModel):
     users: List[UserResponse]
@@ -309,7 +318,7 @@ async def get_users(
         total_pages = math.ceil(total / per_page)
         
         # ユーザー一覧を取得
-        users = db.query(User).offset(offset).limit(per_page).all()
+        users = db.query(User).order_by(User.id).offset(offset).limit(per_page).all()
         
         return UserListResponse(
             users=users,
@@ -371,7 +380,7 @@ async def update_user(
             raise HTTPException(status_code=404, detail="ユーザーが見つかりません")
         
         # 更新データの適用
-        update_data = user_update.dict(exclude_unset=True)
+        update_data = user_update.model_dump(exclude_unset=True)
         
         # メールアドレスの重複チェック
         if "email" in update_data:
@@ -390,7 +399,7 @@ async def update_user(
         for field, value in update_data.items():
             setattr(user, field, value)
         
-        user.updated_at = datetime.utcnow()
+        user.updated_at = datetime.now(timezone.utc)
         db.commit()
         db.refresh(user)
         
@@ -417,18 +426,13 @@ async def delete_user(user_id: int, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(status_code=500, detail="ユーザーの削除に失敗しました")
 
-# ヘルパー関数
+# パスワードの保存には専用のハッシュ方式（Argon2など）を使う。
+# SHA-256は高速に総当たりできるため、パスワードの保存には使わない。
 def hash_password(password: str) -> str:
-    """パスワードをハッシュ化"""
-    # 実際の実装では bcrypt などを使用
-    import hashlib
-    return hashlib.sha256(password.encode()).hexdigest()
-
-def get_db():
-    """データベースセッションを取得"""
-    # 実際の実装では SQLAlchemy のセッション管理を使用
-    pass
+    return password_hash.hash(password)
 ```
+
+**確認すること:** 存在しないIDで404になるか、重複したメールアドレスを同時に登録しても1件だけになるか（データベース側の一意制約も必要）、応答にパスワードが含まれないか。
 
 ## 品質向上テクニック
 
@@ -557,3 +561,5 @@ Clean Architectureパターンに従って、
 - [チャットインターフェース](chat-interface.md) - 効果的なプロンプト作成
 - [ファイル編集](file-editing.md) - 既存コードの修正
 - [デバッグサポート](debugging-support.md) - エラー解決
+
+**タグ** #初心者 #コード生成

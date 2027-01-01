@@ -2,7 +2,7 @@
 
 このドキュメントは、simple-webapp-exampleの開発・保守・拡張に関する詳細な情報を提供します。
 
-## 📋 目次
+## 目次
 
 - [開発環境のセットアップ](#開発環境のセットアップ)
 - [アーキテクチャ詳細](#アーキテクチャ詳細)
@@ -12,18 +12,16 @@
 - [デバッグ手法](#デバッグ手法)
 - [機能拡張ガイド](#機能拡張ガイド)
 
-## 🛠️ 開発環境のセットアップ
+## 開発環境のセットアップ
 
 ### 必要なツール
 
 ```bash
 # Node.js バージョン確認
-node --version  # v18.0.0以上
+node --version  # サポート中のLTS（24.15以降の24系、または26系）
 
 # パッケージマネージャー
-npm --version   # v8.0.0以上
-# または
-yarn --version # v1.22.0以上
+npm --version   # Node.jsに付属のもの
 ```
 
 ### 推奨VS Code拡張機能
@@ -31,13 +29,10 @@ yarn --version # v1.22.0以上
 ```json
 {
   "recommendations": [
-    "ms-vscode.vscode-typescript-next",
     "esbenp.prettier-vscode",
-    "ms-vscode.vscode-eslint",
-    "bradlc.vscode-tailwindcss",
-    "ms-vscode.vscode-json",
-    "ms-python.python",
-    "ms-vscode.vscode-jest"
+    "dbaeumer.vscode-eslint",
+    "vitest.explorer",
+    "ms-playwright.playwright"
   ]
 }
 ```
@@ -69,7 +64,7 @@ npm run build
 npm run preview
 ```
 
-## 🏗️ アーキテクチャ詳細
+## アーキテクチャ詳細
 
 ### コンポーネント設計原則
 
@@ -141,8 +136,10 @@ const { users, addUser, updateUser } = useUsers();
 export const useFormValidation = (schema: ValidationSchema) => {
   const [errors, setErrors] = useState<ValidationError[]>([]);
   
-  const validate = useCallback((data: any) => {
-    // バリデーションロジック
+  const validate = useCallback((data: unknown): boolean => {
+    const next = schema.check(data);
+    setErrors(next);
+    return next.length === 0;
   }, [schema]);
   
   return { errors, validate };
@@ -150,7 +147,7 @@ export const useFormValidation = (schema: ValidationSchema) => {
 
 // 複合的なカスタムフック
 export const useUserManagement = () => {
-  const storage = useLocalStorage('users', []);
+  const storage = useStoredUsers();
   const validation = useFormValidation(userSchema);
   
   // 複数のフックを組み合わせた高レベルAPI
@@ -187,7 +184,7 @@ src/
     └── domain.ts
 ```
 
-## 📝 コーディング規約
+## コーディング規約
 
 ### TypeScript規約
 
@@ -274,8 +271,8 @@ export const UserCard: React.FC<UserCardProps> = ({
 ```typescript
 // useEffect の依存配列
 useEffect(() => {
-  fetchData();
-}, [userId]); // 依存関係を明示
+  fetchData(userId);
+}, [userId]); // 中で使う値を依存配列に書く
 
 // useCallback の適切な使用
 const handleSubmit = useCallback(async (data: FormData) => {
@@ -324,7 +321,7 @@ const expensiveValue = useMemo(() => {
 
 ```css
 :root {
-  --color-primary: #3182ce;
+  --color-primary: #2b6cb0;
   --color-secondary: #718096;
   --spacing-sm: 0.5rem;
   --spacing-md: 1rem;
@@ -338,7 +335,7 @@ const expensiveValue = useMemo(() => {
 }
 ```
 
-## 🧪 テスト戦略
+## テスト戦略
 
 ### テストピラミッド
 
@@ -382,7 +379,9 @@ describe('useUsers', () => {
 
 ```typescript
 // components/UserCard/UserCard.test.tsx
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 import { UserCard } from './UserCard';
 
 const mockUser = {
@@ -398,8 +397,8 @@ describe('UserCard', () => {
     render(
       <UserCard
         user={mockUser}
-        onEdit={jest.fn()}
-        onDelete={jest.fn()}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
       />
     );
 
@@ -407,18 +406,29 @@ describe('UserCard', () => {
     expect(screen.getByText('john@example.com')).toBeInTheDocument();
   });
 
-  it('should call onEdit when edit button is clicked', () => {
-    const onEdit = jest.fn();
+  it('should call onEdit when an edited name is saved', async () => {
+    const user = userEvent.setup();
+    const onEdit = vi.fn().mockResolvedValue({ success: true });
     render(
       <UserCard
         user={mockUser}
         onEdit={onEdit}
-        onDelete={jest.fn()}
+        onDelete={vi.fn()}
       />
     );
 
-    fireEvent.click(screen.getByLabelText(/編集/));
-    expect(onEdit).toHaveBeenCalledWith(mockUser.id, expect.any(Object));
+    // 編集ボタンは編集モードに入るだけ。保存して初めて onEdit が呼ばれる
+    await user.click(screen.getByLabelText('John Doeを編集'));
+    expect(onEdit).not.toHaveBeenCalled();
+
+    const input = screen.getByDisplayValue('John Doe');
+    await user.clear(input);
+    await user.type(input, 'Jane Doe');
+    await user.click(screen.getByLabelText('変更を保存'));
+    expect(onEdit).toHaveBeenCalledWith('1', {
+      name: 'Jane Doe',
+      email: 'john@example.com',
+    });
   });
 });
 ```
@@ -433,20 +443,20 @@ test('user management flow', async ({ page }) => {
   await page.goto('/');
 
   // ユーザー追加
-  await page.fill('[data-testid="user-name"]', 'John Doe');
-  await page.fill('[data-testid="user-email"]', 'john@example.com');
-  await page.click('[data-testid="add-user"]');
+  await page.getByPlaceholder('ユーザー名を入力', { exact: true }).fill('John Doe');
+  await page.getByPlaceholder('メールアドレスを入力', { exact: true }).fill('john@example.com');
+  await page.getByRole('button', { name: 'ユーザーを追加', exact: true }).click();
 
   // ユーザーが表示されることを確認
-  await expect(page.locator('[data-testid="user-card"]')).toContainText('John Doe');
+  await expect(page.getByRole('button', { name: 'John Doeを編集' })).toBeVisible();
 
   // 検索機能
-  await page.fill('[data-testid="search-input"]', 'John');
-  await expect(page.locator('[data-testid="user-card"]')).toHaveCount(1);
+  await page.getByLabel('検索クエリ').fill('John');
+  await expect(page.getByText('1 件 / 全 1 件')).toBeVisible();
 });
 ```
 
-## ⚡ パフォーマンス最適化
+## パフォーマンス最適化
 
 ### レンダリング最適化
 
@@ -458,18 +468,8 @@ export const UserCard = React.memo<UserCardProps>(({ user, onEdit, onDelete }) =
   // コンポーネントの実装
 });
 
-// カスタム比較関数
-export const UserList = React.memo<UserListProps>(
-  ({ users, onEdit, onDelete }) => {
-    // 実装
-  },
-  (prevProps, nextProps) => {
-    return prevProps.users.length === nextProps.users.length &&
-           prevProps.users.every((user, index) => 
-             user.id === nextProps.users[index].id
-           );
-  }
-);
+// まず既定の比較を使う。独自の比較関数でIDや件数だけを比べると、
+// 名前の変更やコールバックの更新が画面に反映されなくなる。
 ```
 
 #### 2. 仮想化
@@ -478,10 +478,11 @@ export const UserList = React.memo<UserListProps>(
 // 大量データの仮想化
 import { FixedSizeList as List } from 'react-window';
 
-const VirtualizedUserList: React.FC<{ users: User[] }> = ({ users }) => {
+// react-window 1系のAPI。2系では書き方が異なる
+const VirtualizedUserList: React.FC<UserListProps> = ({ users, onEdit, onDelete }) => {
   const Row = ({ index, style }: { index: number; style: React.CSSProperties }) => (
     <div style={style}>
-      <UserCard user={users[index]} />
+      <UserCard user={users[index]} onEdit={onEdit} onDelete={onDelete} />
     </div>
   );
 
@@ -503,11 +504,14 @@ const VirtualizedUserList: React.FC<{ users: User[] }> = ({ users }) => {
 
 ```typescript
 // 遅延読み込み
-const LazyUserStats = React.lazy(() => import('./UserStats/UserStats'));
+// UserStats は名前付きエクスポートなので default に置き換える
+const LazyUserStats = React.lazy(() =>
+  import('./UserStats/UserStats').then((m) => ({ default: m.UserStats }))
+);
 
 const App = () => (
-  <Suspense fallback={<LoadingSpinner />}>
-    <LazyUserStats />
+  <Suspense fallback={<p>読み込み中...</p>}>
+    <LazyUserStats stats={{ total: 0, filtered: 0 }} />
   </Suspense>
 );
 ```
@@ -516,21 +520,19 @@ const App = () => (
 
 ```typescript
 // 必要な関数のみインポート
-import { debounce } from 'lodash/debounce'; // ❌ 全体をインポート
-import debounce from 'lodash.debounce';    // ✅ 必要な部分のみ
+import _ from 'lodash';                 // ❌ 全体をインポート
+import debounce from 'lodash/debounce'; // ✅ 必要な部分のみ
 ```
 
-## 🐛 デバッグ手法
+## デバッグ手法
 
 ### React DevTools
 
 ```typescript
-// コンポーネントにデバッグ情報を追加
-const UserCard = ({ user }) => {
-  // デバッグ用のカスタムフック
-  useDebugValue(user, user => `User: ${user.name}`);
-  
-  return <div>{/* コンポーネント */}</div>;
+// useDebugValue はカスタムフックの中で使う
+const useUserCount = (users: User[]): number => {
+  useDebugValue(users.length, (n) => `Users: ${n}`);
+  return users.length;
 };
 ```
 
@@ -564,7 +566,7 @@ const onRenderCallback = (id, phase, actualDuration) => {
 class ErrorBoundary extends React.Component {
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     // エラー報告サービスに送信
-    if (process.env.NODE_ENV === 'production') {
+    if (import.meta.env.PROD) {
       errorReportingService.captureException(error, {
         extra: errorInfo,
         tags: {
@@ -576,7 +578,7 @@ class ErrorBoundary extends React.Component {
 }
 ```
 
-## 🚀 機能拡張ガイド
+## 機能拡張ガイド
 
 ### 新しいコンポーネントの追加
 
@@ -675,29 +677,28 @@ class ApiClient {
   }
 }
 
-export const apiClient = new ApiClient(process.env.REACT_APP_API_URL || '');
+export const apiClient = new ApiClient(import.meta.env.VITE_API_URL ?? '');
 ```
 
-## 📊 メトリクスと監視
+`VITE_API_URL` は `.env.example` を `.env.local` にコピーして設定します。`VITE_` で始まる値はブラウザから読めるので、秘密情報は入れません。
+
+## メトリクスと監視
 
 ### パフォーマンスメトリクス
 
 ```typescript
-// utils/metrics.ts
+// utils/metrics.ts（事前に npm install web-vitals）
+import { onCLS, onINP, onLCP } from 'web-vitals';
+
 export const trackPerformance = () => {
-  // Core Web Vitals
-  const observer = new PerformanceObserver((list) => {
-    list.getEntries().forEach((entry) => {
-      console.log(`${entry.name}: ${entry.value}`);
-    });
-  });
-  
-  observer.observe({ entryTypes: ['measure', 'navigation'] });
+  onLCP(console.log);
+  onINP(console.log);
+  onCLS(console.log);
 };
 
 // ユーザー行動の追跡
 export const trackUserAction = (action: string, data?: any) => {
-  if (process.env.NODE_ENV === 'production') {
+  if (import.meta.env.PROD) {
     // 分析サービスに送信
     analytics.track(action, data);
   }
@@ -721,18 +722,18 @@ export const setupErrorReporting = () => {
 };
 ```
 
-## 🔧 開発ツール設定
+## 開発ツール設定
 
 ### VS Code設定
 
-```json
+```jsonc
 // .vscode/settings.json
 {
   "typescript.preferences.importModuleSpecifier": "relative",
   "editor.formatOnSave": true,
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": true
+    "source.fixAll.eslint": "explicit"
   },
   "emmet.includeLanguages": {
     "typescript": "typescriptreact"
@@ -742,28 +743,25 @@ export const setupErrorReporting = () => {
 
 ### デバッグ設定
 
-```json
+```jsonc
 // .vscode/launch.json
 {
   "version": "0.2.0",
   "configurations": [
     {
       "name": "Debug React App",
-      "type": "node",
+      "type": "chrome",
       "request": "launch",
-      "program": "${workspaceFolder}/node_modules/.bin/react-scripts",
-      "args": ["start"],
-      "env": {
-        "BROWSER": "none"
-      },
-      "console": "integratedTerminal",
-      "internalConsoleOptions": "neverOpen"
+      "url": "http://localhost:3000",
+      "webRoot": "${workspaceFolder}"
     }
   ]
 }
 ```
 
-## 📈 継続的改善
+先にターミナルで `npm run dev` を実行してから、このデバッグ構成を開始します。
+
+## 継続的改善
 
 ### コードレビューチェックリスト
 
@@ -785,3 +783,5 @@ export const setupErrorReporting = () => {
 ---
 
 このガイドは継続的に更新されます。質問や改善提案があれば、お気軽にお知らせください。
+
+**タグ** #中級者 #サンプル #React

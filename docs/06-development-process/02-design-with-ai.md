@@ -38,7 +38,7 @@ Claude Codeを活用した設計プロセスについて説明します。設計
 ```
 
 **Claude Codeからの提案例:**
-```
+````
 # タスク管理システム アーキテクチャ設計
 
 ## 1. 全体アーキテクチャパターン
@@ -73,7 +73,7 @@ Claude Codeを活用した設計プロセスについて説明します。設計
 ## 2. 技術スタック選択
 
 ### フロントエンド
-- **React 18** + TypeScript
+- **React** + TypeScript
   - 理由: コンポーネントベース、豊富なエコシステム
 - **Material-UI v5**
   - 理由: 企業向けUI、アクセシビリティ対応
@@ -81,7 +81,7 @@ Claude Codeを活用した設計プロセスについて説明します。設計
   - 理由: リアルタイム通信、フォールバック機能
 
 ### バックエンド
-- **Node.js 18** + Express
+- **Node.js（現行LTS）** + Express
   - 理由: JavaScript統一、高いパフォーマンス
 - **Socket.io**
   - 理由: リアルタイム通信、スケーラビリティ
@@ -194,7 +194,7 @@ CREATE INDEX idx_tasks_project_id ON tasks(project_id);
 
 この設計により、現在の要件を満たしながら、
 将来の拡張にも対応できるシステムが構築できます。
-```
+````
 
 #### ステップ2: 詳細設計の検討
 
@@ -212,7 +212,7 @@ RESTful APIの原則に従い、OpenAPI仕様も含めてください。
 ```
 
 **Claude Codeの詳細設計例:**
-```
+````
 # 詳細設計仕様
 
 ## 1. API エンドポイント設計
@@ -451,6 +451,13 @@ export enum UserRole {
 ### データベーススキーマ
 
 ```sql
+-- カスタム型定義（テーブルより先に作る）
+CREATE TYPE user_role AS ENUM ('member', 'manager', 'admin');
+CREATE TYPE task_status AS ENUM ('todo', 'in_progress', 'done', 'on_hold');
+CREATE TYPE task_priority AS ENUM ('low', 'medium', 'high', 'urgent');
+CREATE TYPE project_status AS ENUM ('active', 'completed', 'archived');
+CREATE TYPE project_member_role AS ENUM ('member', 'manager');
+
 -- 部門テーブル
 CREATE TABLE departments (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -536,13 +543,6 @@ CREATE TABLE project_members (
     joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (project_id, user_id)
 );
-
--- カスタム型定義
-CREATE TYPE user_role AS ENUM ('member', 'manager', 'admin');
-CREATE TYPE task_status AS ENUM ('todo', 'in_progress', 'done', 'on_hold');
-CREATE TYPE task_priority AS ENUM ('low', 'medium', 'high', 'urgent');
-CREATE TYPE project_status AS ENUM ('active', 'completed', 'archived');
-CREATE TYPE project_member_role AS ENUM ('member', 'manager');
 ```
 
 ## 3. リアルタイム通信設計
@@ -796,7 +796,7 @@ export const handleApiError = (error: any): string => {
 
 この詳細設計により、堅牢で保守性の高いシステムが構築できます。
 各コンポーネントが明確に定義され、一貫した設計原則に従っています。
-```
+````
 
 ### フェーズ2: 設計パターンの適用
 
@@ -818,7 +818,7 @@ export const handleApiError = (error: any): string => {
 ```
 
 **Claude Codeのパターン提案例:**
-```
+````
 # 設計パターン適用提案
 
 ## 1. 複雑なビジネスロジック管理 → Service Layer Pattern
@@ -852,7 +852,7 @@ export class TaskService {
     }
 
     // 権限チェック
-    if (!this.canAssignTask(assignedBy, task)) {
+    if (!(await this.canAssignTask(assignedBy, task))) {
       throw new AuthorizationError('Cannot assign this task');
     }
 
@@ -869,10 +869,10 @@ export class TaskService {
     return updatedTask;
   }
 
-  private canAssignTask(userId: string, task: Task): boolean {
+  private async canAssignTask(userId: string, task: Task): Promise<boolean> {
     // 権限チェックロジック
-    return task.createdBy === userId || 
-           this.userRepository.hasRole(userId, 'manager');
+    return task.createdBy.id === userId || 
+           (await this.userRepository.hasRole(userId, 'manager'));
   }
 }
 ```
@@ -1309,8 +1309,9 @@ export class CreateTaskCommand implements Command {
   ) {}
 
   async execute(): Promise<void> {
-    const task = await this.taskRepository.create(this.taskData);
-    this.createdTaskId = task.id;
+    // やり直したときも同じIDで作る。IDが変わると、後続の更新をやり直せない
+    this.createdTaskId ??= crypto.randomUUID();
+    await this.taskRepository.create({ ...this.taskData, id: this.createdTaskId });
   }
 
   async undo(): Promise<void> {
@@ -1366,9 +1367,9 @@ export class CommandManager {
       throw new Error('Nothing to redo');
     }
 
-    this.currentIndex++;
-    const command = this.history[this.currentIndex];
+    const command = this.history[this.currentIndex + 1];
     await command.execute();
+    this.currentIndex++;
   }
 
   canUndo(): boolean {
@@ -1407,10 +1408,10 @@ export class TaskService {
 ```
 
 これらの設計パターンを適用することで、
-保守性、拡張性、テスト容易性が大幅に向上します。
-各パターンは特定の問題を解決し、
-システム全体の品質を高めます。
-```
+変更しやすさやテストのしやすさを改善できる場合があります。
+ただし、コードの量と覚えることは増えます。
+実際に困っている問題がある部分だけに使ってください。
+````
 
 ## 設計レビューと検証
 
@@ -1462,3 +1463,5 @@ AIと設計を理解したら：
 - [AIと要件定義](01-requirements-with-ai.md) - 前のフェーズ
 - [プロジェクトコンテキスト](../02-features/project-context.md) - 大規模プロジェクトでの設計
 - [コードレビュー](../02-features/code-review.md) - 設計品質の継続的改善
+
+**タグ** #中級者 #設計

@@ -1,515 +1,149 @@
 # 設定ファイル詳細
 
-Claude Codeの動作を細かくカスタマイズするための設定ファイルと環境変数について説明します。
+Claude Codeの設定は `settings.json` というファイルに書きます。最初は何も書かなくても使えます。必要になったものだけを追加しましょう。
 
-## 設定ファイルの階層
+> 確認日: 2027年1月1日。画面や名前が食い違うときは[公式の設定ガイド](https://code.claude.com/docs/en/settings)を優先してください。
 
-Claude Codeは以下の優先順位で設定を読み込みます：
+## 設定ファイルの場所
 
-1. **コマンドライン引数** (最優先)
-2. **プロジェクト設定** (`.claude/config.json`)
-3. **ユーザー設定** (`~/.claude/config.json`)
-4. **グローバル設定** (`/etc/claude/config.json`)
-5. **デフォルト設定**
+| ファイル | 影響する範囲 | 用途 |
+|---|---|---|
+| `~/.claude/settings.json` | 自分の全プロジェクト | 好みの設定 |
+| `.claude/settings.json` | このプロジェクトの全員 | Gitで共有する権限やフック |
+| `.claude/settings.local.json` | このプロジェクトの自分だけ | 個人用。Gitに入れない |
 
-## グローバル設定
+Windowsの `~` は `C:\Users\ユーザー名` です。
 
-### 場所
+同じ項目が複数の場所にあるときは、次の順で上にあるものが使われます。
 
-- **macOS/Linux**: `~/.claude/config.json`
-- **Windows**: `%APPDATA%\claude\config.json`
+1. 組織が配布する管理設定
+2. 起動時の `--settings`
+3. `.claude/settings.local.json`
+4. `.claude/settings.json`
+5. `~/.claude/settings.json`
 
-### 基本構成
+ただし `permissions` の `allow` や `deny` のような一覧は、上書きではなく**合わせて**使われます。`deny` に一致した操作は、ほかの場所で `allow` に書いても許可されません。
 
-```json
-{
-  "version": "1.0",
-  "api": {
-    "endpoint": "https://api.anthropic.com",
-    "timeout": 30000,
-    "maxRetries": 3
-  },
-  "ui": {
-    "theme": "auto",
-    "language": "ja",
-    "editor": "default"
-  },
-  "performance": {
-    "maxTokens": 100000,
-    "cacheEnabled": true,
-    "cacheTTL": 3600
-  },
-  "privacy": {
-    "telemetry": false,
-    "crashReports": false,
-    "usageAnalytics": false
-  }
-}
-```
+`CLAUDE.md` は指示や説明を書くファイルで、設定ファイルとは別です（[メモリ管理](02-features/memory-management.md)）。
 
-## プロジェクト設定
+## 権限を設定する
 
-### `.claude/config.json`
-
-プロジェクトルートに配置：
+もっともよく使う設定です。プロジェクトの `.claude/settings.json` に書く例です。
 
 ```json
 {
-  "project": {
-    "name": "My Project",
-    "type": "web-app",
-    "language": "typescript",
-    "framework": "react"
-  },
-  "memory": {
-    "autoLoad": true,
-    "searchPaths": [".", "..", "../shared"],
-    "importDepth": 5
-  },
-  "tools": {
-    "enabled": [
-      "file-edit",
-      "code-generation",
-      "test-generation",
-      "documentation"
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(npm run lint)",
+      "Bash(npm test *)"
     ],
-    "disabled": [
-      "deployment",
-      "database-access"
-    ]
-  },
-  "context": {
-    "include": [
-      "src/**/*",
-      "tests/**/*",
-      "docs/**/*.md"
+    "ask": [
+      "Bash(git push *)"
     ],
-    "exclude": [
-      "node_modules/**",
-      "dist/**",
-      "*.log",
-      ".env*"
-    ],
-    "maxFileSize": "1MB",
-    "maxFiles": 100
-  }
-}
-```
-
-### `.claude/hooks.json`
-
-カスタムフックの設定：
-
-```json
-{
-  "hooks": {
-    "preCommand": [
-      {
-        "pattern": "file-edit",
-        "script": "./scripts/pre-edit-check.sh"
-      }
-    ],
-    "postCommand": [
-      {
-        "pattern": "code-generation",
-        "script": "./scripts/format-code.sh"
-      }
-    ],
-    "onError": [
-      {
-        "script": "./scripts/error-handler.sh",
-        "continueOnFailure": true
-      }
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./secrets/**)"
     ]
   }
 }
 ```
+
+| 種類 | 動作 |
+|---|---|
+| `allow` | 確認なしで実行する |
+| `ask` | 毎回確認する |
+| `deny` | 実行させない |
+
+`deny`、`ask`、`allow` の順に調べ、先に一致したものが適用されます。
+
+### 守れる範囲を知っておく
+
+`Read(./.env)` を拒否しても、秘密情報を完全に守れるわけではありません。Claudeが実行したスクリプトが、自分で `.env` を読むことは防げないからです。
+
+- 本番の秘密情報を、開発用のフォルダに置かない
+- 知らないスクリプトの実行を許可しない
+- より強く制限したいときは、公式の[サンドボックス](https://code.claude.com/docs/en/sandbox-setup)を使う
+
+`.claudeignore` というファイルを作っても効果はありません。
+
+## 確認の頻度を変える
+
+起動中は `Shift+Tab` で切り替えます。
+
+| モード | 動作 |
+|---|---|
+| 手動（`default`） | 多くの編集、コマンド、通信の前に確認する |
+| 編集を許可（`acceptEdits`） | 作業フォルダ内の編集は確認しない |
+| 計画（`plan`） | 調べて計画を作る。承認するまで編集しない |
+| 自動（`auto`） | 普段の確認を省き、別の仕組みが操作を審査する |
+
+現在のバージョンでは、環境によって自動モードで始まります。いつも手動で始めたいときは、`~/.claude/settings.json` に書きます。
+
+```json
+{
+  "permissions": {
+    "defaultMode": "default"
+  }
+}
+```
+
+すべての確認を省く `bypassPermissions` は、壊れてもよい隔離された環境以外では使わないでください。
+
+## よく使う設定
+
+```json
+{
+  "language": "japanese",
+  "cleanupPeriodDays": 14
+}
+```
+
+| 項目 | 内容 |
+|---|---|
+| `language` | Claudeが返答に使う言語 |
+| `cleanupPeriodDays` | 会話の記録を残す日数 |
+| `model` | 最初に使うモデル。普段は `/model` で選べば足りる |
+| `env` | Claude Codeに渡す環境変数。秘密情報は書かない |
+| `hooks` | 特定のタイミングで実行する処理（[Hooks基礎](13-ecosystem/06-hooks-basics.md)） |
+
+多くの項目は `/config` の画面からも変えられます。全項目は[設定の一覧](https://code.claude.com/docs/en/settings-reference)にあります。
 
 ## 環境変数
 
-### 認証関連
+会社のネットワークなどで必要なときだけ設定します。
 
-```bash
-# APIキー
-export ANTHROPIC_API_KEY="sk-ant-..."
+| 変数 | 用途 |
+|---|---|
+| `HTTPS_PROXY` | 通信を中継するサーバーを指定する |
+| `NO_PROXY` | 中継しない接続先を指定する |
+| `NODE_EXTRA_CA_CERTS` | 会社独自の証明書ファイルを追加する |
+| `API_TIMEOUT_MS` | 応答を待つ時間（ミリ秒） |
 
-# カスタムエンドポイント
-export CLAUDE_API_ENDPOINT="https://custom.api.endpoint"
+`ANTHROPIC_API_KEY` を設定すると、契約中のプランではなくAPIの従量課金が使われることがあります。プランで使う人は設定する必要がありません。
 
-# プロキシ設定
-export HTTPS_PROXY="http://proxy.company.com:8080"
-export NO_PROXY="localhost,127.0.0.1"
-```
+鍵やトークンをGitで共有するファイルに書かないでください。変数の一覧は[公式の環境変数リファレンス](https://code.claude.com/docs/en/env-vars)を参照してください。
 
-### パフォーマンス設定
+## 設定が反映されないとき
 
-```bash
-# 最大トークン数
-export CLAUDE_MAX_TOKENS="150000"
+1. Claude Codeの中で `/status` を実行し、読み込まれた設定ファイルを見る
+2. ターミナルで `claude doctor` を実行し、無視された項目がないか見る
+3. JSONの書き方を確かめる。コメント（`//`）や、最後の項目のあとのカンマは書けない
+4. もっと優先される場所に、同じ項目がないか探す
 
-# タイムアウト（ミリ秒）
-export CLAUDE_TIMEOUT="60000"
+`/hooks` と `/permissions` では、現在有効なフックと権限を確認できます。
 
-# 並列処理数
-export CLAUDE_CONCURRENCY="4"
-
-# キャッシュディレクトリ
-export CLAUDE_CACHE_DIR="/path/to/cache"
-```
-
-### デバッグ設定
-
-```bash
-# デバッグモード
-export CLAUDE_DEBUG="true"
-
-# ログレベル
-export CLAUDE_LOG_LEVEL="debug"
-
-# ログファイル
-export CLAUDE_LOG_FILE="/path/to/claude.log"
-
-# プロファイリング
-export CLAUDE_PROFILE="true"
-```
-
-## 詳細設定オプション
-
-### API設定
-
-```json
-{
-  "api": {
-    "endpoint": "https://api.anthropic.com",
-    "version": "v1",
-    "timeout": 30000,
-    "maxRetries": 3,
-    "retryDelay": 1000,
-    "headers": {
-      "X-Custom-Header": "value"
-    },
-    "rateLimit": {
-      "requests": 100,
-      "window": 60000
-    }
-  }
-}
-```
-
-### セッション設定
-
-```json
-{
-  "session": {
-    "autoSave": true,
-    "saveInterval": 300,
-    "maxHistory": 1000,
-    "compressHistory": true,
-    "resumeOnStart": true,
-    "shareAcrossProjects": false
-  }
-}
-```
-
-### メモリ設定
-
-```json
-{
-  "memory": {
-    "maxSize": "10MB",
-    "compression": true,
-    "autoCompact": true,
-    "compactThreshold": 0.8,
-    "hierarchy": {
-      "enterprise": "/org/claude/memory",
-      "project": "./CLAUDE.md",
-      "user": "~/.claude/memory.md"
-    }
-  }
-}
-```
-
-### セキュリティ設定
-
-```json
-{
-  "security": {
-    "maskSecrets": true,
-    "secretPatterns": [
-      "api[_-]?key",
-      "password",
-      "token",
-      "secret"
-    ],
-    "allowedDomains": [
-      "github.com",
-      "gitlab.com"
-    ],
-    "fileAccessControl": {
-      "readOnly": [
-        "/etc/**",
-        "/usr/**"
-      ],
-      "noAccess": [
-        "*.key",
-        "*.pem",
-        ".env*"
-      ]
-    }
-  }
-}
-```
-
-### UI/UX設定
-
-```json
-{
-  "ui": {
-    "theme": "dark",
-    "fontSize": 14,
-    "fontFamily": "Monaco, monospace",
-    "colors": {
-      "primary": "#00529B",
-      "secondary": "#FFD700",
-      "background": "#1E1E1E",
-      "text": "#D4D4D4"
-    },
-    "shortcuts": {
-      "newChat": "Ctrl+N",
-      "clearChat": "Ctrl+L",
-      "search": "Ctrl+F"
-    },
-    "notifications": {
-      "sound": false,
-      "desktop": true,
-      "types": ["error", "warning"]
-    }
-  }
-}
-```
-
-### 実験的機能
-
-```json
-{
-  "experimental": {
-    "features": {
-      "advancedContext": true,
-      "multiModal": false,
-      "codeExecution": false,
-      "webBrowsing": true
-    },
-    "models": {
-      "default": "claude-3-opus",
-      "fallback": "claude-3-sonnet"
-    }
-  }
-}
-```
-
-## 設定の検証
-
-### 設定ファイルの検証
-
-```bash
-# 設定ファイルの検証
-claude config validate
-
-# 特定の設定ファイルを検証
-claude config validate --file .claude/config.json
-
-# スキーマを表示
-claude config schema
-```
-
-### 現在の設定を確認
-
-```bash
-# すべての設定を表示
-claude config show
-
-# 特定の設定を表示
-claude config get api.endpoint
-
-# 有効な設定のソースを表示
-claude config show --with-source
-```
-
-## 設定のマイグレーション
-
-### バージョンアップ時
-
-```bash
-# 設定ファイルのマイグレーション
-claude config migrate
-
-# ドライラン
-claude config migrate --dry-run
-
-# バックアップを作成
-claude config backup
-```
-
-### 設定のエクスポート/インポート
-
-```bash
-# エクスポート
-claude config export > my-config.json
-
-# インポート
-claude config import < my-config.json
-
-# マージ
-claude config merge team-config.json
-```
-
-## トラブルシューティング
-
-### 設定が反映されない
-
-1. **優先順位を確認**
-```bash
-claude config show --debug
-```
-
-2. **キャッシュをクリア**
-```bash
-claude cache clear
-rm -rf ~/.claude/cache
-```
-
-3. **設定をリセット**
-```bash
-claude config reset
-```
-
-### パフォーマンスの問題
-
-```json
-{
-  "performance": {
-    "streaming": true,
-    "compression": true,
-    "minifyRequests": true,
-    "batchRequests": true,
-    "connectionPool": {
-      "size": 10,
-      "ttl": 60000
-    }
-  }
-}
-```
-
-### プロキシ設定
-
-```json
-{
-  "network": {
-    "proxy": {
-      "http": "http://proxy:8080",
-      "https": "https://proxy:8443",
-      "noProxy": ["localhost", "127.0.0.1", "*.internal.com"]
-    },
-    "ssl": {
-      "rejectUnauthorized": true,
-      "ca": "/path/to/ca.pem"
-    }
-  }
-}
-```
-
-## ベストプラクティス
-
-### 1. チーム設定の共有
-
-```bash
-# チーム設定をGitで管理
-.claude/
-├── config.json       # バージョン管理する
-├── config.local.json # .gitignoreに追加
-└── hooks/           # 共有スクリプト
-```
-
-### 2. 環境別設定
-
-```bash
-# 開発環境
-export CLAUDE_ENV=development
-export CLAUDE_CONFIG=.claude/config.dev.json
-
-# 本番環境
-export CLAUDE_ENV=production
-export CLAUDE_CONFIG=.claude/config.prod.json
-```
-
-### 3. セキュアな設定管理
-
-```bash
-# 機密情報は環境変数で
-export ANTHROPIC_API_KEY=$(vault read -field=key secret/claude)
-
-# または専用ファイル
-chmod 600 ~/.claude/secrets.json
-```
-
-## 高度な設定例
-
-### エンタープライズ設定
-
-```json
-{
-  "enterprise": {
-    "sso": {
-      "enabled": true,
-      "provider": "okta",
-      "endpoint": "https://company.okta.com"
-    },
-    "compliance": {
-      "dataRetention": 90,
-      "auditLog": true,
-      "encryption": "aes-256"
-    },
-    "policy": {
-      "maxTokensPerUser": 1000000,
-      "allowedModels": ["claude-3-opus"],
-      "restrictedFeatures": ["web-browsing"]
-    }
-  }
-}
-```
-
-### カスタム統合
-
-```json
-{
-  "integrations": {
-    "github": {
-      "enabled": true,
-      "token": "${GITHUB_TOKEN}",
-      "webhooks": true
-    },
-    "slack": {
-      "enabled": true,
-      "webhook": "${SLACK_WEBHOOK}"
-    },
-    "custom": [
-      {
-        "name": "internal-tool",
-        "endpoint": "https://tools.company.com",
-        "auth": "bearer"
-      }
-    ]
-  }
-}
-```
+古い記事にある `.claude/config.json` や `.claude/hooks.json`、`claude config show` などは、現在の公式の設定方法ではありません。
 
 ---
 
 **ナビゲーション:**
 - ⬅️ 前へ: [IDE統合](11-ide-integration.md) - エディタとの連携
-- ➡️ 次へ: [目次](TABLE_OF_CONTENTS.md) - 完全な目次と学習パス
+- ➡️ 次へ: [目次](TABLE_OF_CONTENTS.md) - すべての文書の一覧
 
 **関連ドキュメント:**
-- [メモリ管理機能](02-features/memory-management.md) - メモリ関連の設定
-- [セッション管理](02-features/session-management.md) - セッション関連の設定
-- [IDE統合ガイド](11-ide-integration.md) - IDE固有の設定
+- [メモリ管理機能](02-features/memory-management.md) - 指示を書くファイル
+- [セッション管理](02-features/session-management.md) - 会話の保存と削除
+
+**タグ** #設定 #権限

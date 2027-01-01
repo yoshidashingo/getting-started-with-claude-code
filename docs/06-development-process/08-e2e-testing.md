@@ -1,6 +1,6 @@
 # E2Eテスト
 
-エンドツーエンドテスト仕様書の作成とClaude Codeを活用したブラウザ自動化テストについて説明します。Playwright MCPとの連携によるユーザーシナリオテストを学習できます。
+エンドツーエンドテスト仕様書の作成とClaude Codeを活用したブラウザ自動化テストについて説明します。Playwrightを使ったユーザーシナリオのテストを学習できます。
 
 ## E2Eテストとは
 
@@ -187,615 +187,153 @@ ECサイトの主要な購買フローがエンドツーエンドで正常に動
 - スクロール・ズームが快適
 ```
 
-## Claude CodeとPlaywright MCPの連携
+## Playwrightでの自動化
 
-### Playwright MCPを使用したテスト自動化
+### 準備
+
+[テスト基礎](../05-testing-basics.md#ブラウザでのテスト)の手順でPlaywrightを導入し、`baseURL` と `webServer` を設定します。テストには自分の開発環境かテスト環境を使い、本番のサイトで登録や注文を繰り返さないでください。
+
+Playwright MCPは、Claudeがブラウザを操作して画面を調べるための道具です。調べた結果をもとにテストを書いてもらい、**くり返しの実行は `npx playwright test`** で行います。
 
 **プロンプト例:**
 ```
-以下のE2Eテストシナリオを
-Playwright MCPを使用して自動化してください：
+上の仕様書の TS001 を、Playwright Test のテストにしてください。
 
-シナリオ: ユーザー登録から商品購入まで
-
-手順:
-1. サイトにアクセス
-2. 新規登録フォームに入力
-3. 商品を検索
-4. カートに追加
-5. 決済を完了
-
-検証項目:
-- 各ページの表示確認
-- フォーム入力の動作
-- エラーメッセージの表示
-- 最終的な注文完了
+- 実際の画面を調べ、存在するラベルやボタンの名前で要素を探す
+- テストごとに新しいアカウントを作り、ほかのテストの結果に頼らない
+- 決まった時間の待機（waitForTimeout）は使わない
+- 終わったらテストを実行し、失敗したら原因を説明する
 ```
 
-**生成されるテストコード:**
+### テストの例
+
+次の例は、想定したECサイトの画面に合わせた見本です。要素の名前は、自分のアプリに合わせて変えてください。
+
 ```typescript
-// e2e/user-purchase-flow.test.ts
-import { test, expect } from '@playwright/test';
+// e2e/fixtures.ts
+import { test as base, expect, type Page } from '@playwright/test';
 
-test.describe('ユーザー登録から商品購入フロー', () => {
-  test('新規ユーザーが商品を購入できる', async ({ page }) => {
-    // 1. サイトにアクセス
-    await page.goto('https://example-shop.com');
-    
-    // ページが正しく読み込まれることを確認
-    await expect(page).toHaveTitle(/ECショップ/);
-    await expect(page.locator('h1')).toContainText('ようこそ');
+// テストごとに、ほかと重ならないアカウントを作って登録を済ませる
+export const test = base.extend<{ shopPage: Page }>({
+  shopPage: async ({ page }, use) => {
+    const email = `e2e-${crypto.randomUUID()}@example.com`;
 
-    // 2. 新規登録
-    await page.click('[data-testid="signup-button"]');
-    
-    // 登録フォームが表示されることを確認
-    await expect(page.locator('[data-testid="signup-form"]')).toBeVisible();
-    
-    // フォームに入力
-    await page.fill('[data-testid="email-input"]', 'test@example.com');
-    await page.fill('[data-testid="password-input"]', 'SecurePass123!');
-    await page.fill('[data-testid="name-input"]', 'テストユーザー');
-    await page.fill('[data-testid="phone-input"]', '090-1234-5678');
-    
-    // 利用規約に同意
-    await page.check('[data-testid="terms-checkbox"]');
-    
-    // 登録ボタンをクリック
-    await page.click('[data-testid="register-button"]');
-    
-    // 登録完了メッセージを確認
-    await expect(page.locator('[data-testid="success-message"]'))
-      .toContainText('登録が完了しました');
+    await page.goto('/signup');
+    await page.getByLabel('メールアドレス').fill(email);
+    await page.getByLabel('パスワード', { exact: true }).fill('Test-Passw0rd!');
+    await page.getByLabel('利用規約に同意する').check();
+    await page.getByRole('button', { name: '登録' }).click();
+    await expect(page.getByRole('heading', { name: 'ようこそ' })).toBeVisible();
 
-    // 3. 商品検索
-    await page.fill('[data-testid="search-input"]', 'ノートパソコン');
-    await page.press('[data-testid="search-input"]', 'Enter');
-    
-    // 検索結果が表示されることを確認
-    await expect(page.locator('[data-testid="product-list"]')).toBeVisible();
-    await expect(page.locator('[data-testid="product-item"]').first()).toBeVisible();
-    
-    // 最初の商品をクリック
-    await page.click('[data-testid="product-item"]', { first: true });
-    
-    // 商品詳細ページが表示されることを確認
-    await expect(page.locator('[data-testid="product-detail"]')).toBeVisible();
-    await expect(page.locator('[data-testid="product-title"]')).toBeVisible();
-    await expect(page.locator('[data-testid="product-price"]')).toBeVisible();
-
-    // 4. カートに追加
-    await page.click('[data-testid="add-to-cart-button"]');
-    
-    // カート追加の確認メッセージ
-    await expect(page.locator('[data-testid="cart-notification"]'))
-      .toContainText('カートに追加しました');
-    
-    // カートページに移動
-    await page.click('[data-testid="cart-button"]');
-    
-    // カート内容を確認
-    await expect(page.locator('[data-testid="cart-item"]')).toBeVisible();
-    await expect(page.locator('[data-testid="cart-total"]')).toBeVisible();
-
-    // 5. 決済手続き
-    await page.click('[data-testid="checkout-button"]');
-    
-    // 配送先情報入力
-    await page.fill('[data-testid="address-input"]', '東京都渋谷区1-1-1');
-    await page.fill('[data-testid="postal-code-input"]', '150-0001');
-    
-    // 決済方法選択
-    await page.click('[data-testid="payment-method-credit"]');
-    
-    // クレジットカード情報入力（テスト用）
-    await page.fill('[data-testid="card-number-input"]', '4111111111111111');
-    await page.fill('[data-testid="card-expiry-input"]', '12/25');
-    await page.fill('[data-testid="card-cvv-input"]', '123');
-    await page.fill('[data-testid="card-name-input"]', 'TEST USER');
-    
-    // 注文確認
-    await page.click('[data-testid="review-order-button"]');
-    
-    // 注文内容確認ページ
-    await expect(page.locator('[data-testid="order-summary"]')).toBeVisible();
-    await expect(page.locator('[data-testid="total-amount"]')).toBeVisible();
-    
-    // 注文確定
-    await page.click('[data-testid="place-order-button"]');
-    
-    // 注文完了ページの確認
-    await expect(page.locator('[data-testid="order-success"]')).toBeVisible();
-    await expect(page.locator('[data-testid="order-number"]')).toBeVisible();
-    
-    // 注文番号を取得して検証
-    const orderNumber = await page.locator('[data-testid="order-number"]').textContent();
-    expect(orderNumber).toMatch(/ORD-\d{8}/);
-    
-    // 注文確認メールの送信確認（モック環境での確認）
-    // 実際の実装では、メールサービスのモックを確認
-  });
-
-  test('フォームバリデーションが正しく動作する', async ({ page }) => {
-    await page.goto('https://example-shop.com/signup');
-    
-    // 空のフォームで送信を試行
-    await page.click('[data-testid="register-button"]');
-    
-    // バリデーションエラーメッセージを確認
-    await expect(page.locator('[data-testid="email-error"]'))
-      .toContainText('メールアドレスを入力してください');
-    await expect(page.locator('[data-testid="password-error"]'))
-      .toContainText('パスワードを入力してください');
-    
-    // 不正なメールアドレスでテスト
-    await page.fill('[data-testid="email-input"]', 'invalid-email');
-    await page.click('[data-testid="register-button"]');
-    
-    await expect(page.locator('[data-testid="email-error"]'))
-      .toContainText('正しいメールアドレスを入力してください');
-    
-    // 弱いパスワードでテスト
-    await page.fill('[data-testid="email-input"]', 'test@example.com');
-    await page.fill('[data-testid="password-input"]', '123');
-    await page.click('[data-testid="register-button"]');
-    
-    await expect(page.locator('[data-testid="password-error"]'))
-      .toContainText('パスワードは8文字以上で入力してください');
-  });
-
-  test('カート操作が正しく動作する', async ({ page }) => {
-    // 事前にログイン済みの状態を設定
-    await page.goto('https://example-shop.com/login');
-    await page.fill('[data-testid="email-input"]', 'test@example.com');
-    await page.fill('[data-testid="password-input"]', 'SecurePass123!');
-    await page.click('[data-testid="login-button"]');
-    
-    // 商品ページに移動
-    await page.goto('https://example-shop.com/products/laptop-001');
-    
-    // 数量を変更
-    await page.fill('[data-testid="quantity-input"]', '2');
-    await page.click('[data-testid="add-to-cart-button"]');
-    
-    // カートページで数量確認
-    await page.click('[data-testid="cart-button"]');
-    await expect(page.locator('[data-testid="item-quantity"]')).toHaveValue('2');
-    
-    // 数量を変更
-    await page.fill('[data-testid="item-quantity"]', '3');
-    await page.click('[data-testid="update-quantity-button"]');
-    
-    // 合計金額が更新されることを確認
-    const totalBefore = await page.locator('[data-testid="cart-total"]').textContent();
-    await page.waitForTimeout(1000); // 更新を待つ
-    const totalAfter = await page.locator('[data-testid="cart-total"]').textContent();
-    expect(totalBefore).not.toBe(totalAfter);
-    
-    // 商品を削除
-    await page.click('[data-testid="remove-item-button"]');
-    await expect(page.locator('[data-testid="empty-cart-message"]'))
-      .toContainText('カートは空です');
-  });
+    await use(page);
+  },
 });
+
+export { expect };
+```
+
+```typescript
+// e2e/cart.spec.ts
+import { test, expect } from './fixtures';
+
+test('カートの数量を変えると合計が変わる', async ({ shopPage: page }) => {
+  await page.goto('/products');
+  await page.getByRole('link', { name: 'ノートブック' }).first().click();
+  await page.getByRole('button', { name: 'カートに追加' }).click();
+  await page.goto('/cart');
+
+  // 変更する前の金額を確かめてから操作する
+  const total = page.getByTestId('cart-total');
+  await expect(total).toHaveText('500円');
+
+  await page.getByLabel('数量').fill('2');
+  await expect(total).toHaveText('1,000円');
+});
+
+test('再読み込みしてもカートが残る', async ({ shopPage: page }) => {
+  await page.goto('/products');
+  await page.getByRole('link', { name: 'ノートブック' }).first().click();
+  await page.getByRole('button', { name: 'カートに追加' }).click();
+
+  await page.goto('/cart');
+  await page.reload();
+  await expect(page.getByRole('listitem')).toHaveCount(1);
+});
+```
+
+`await expect(...)` は、条件を満たすまで自動で待ちます。金額を変数に取り出して比べると、画面が変わる途中の値を読んでしまうことがあります。
+
+作ったアカウントや注文は、テスト環境ごと初期化するか、テストのあとに削除します。
+
+### 決済のテスト
+
+本物のカード番号は使いません。決済サービスが公開しているテスト用の番号と環境を使います。有効期限は、固定の年を書くといつか切れるので、計算で作ります。
+
+```typescript
+const year = String((new Date().getFullYear() + 2) % 100).padStart(2, '0');
+await page.getByLabel('有効期限').fill(`12/${year}`);
 ```
 
 ### ビジュアルリグレッションテスト
 
-**プロンプト例:**
-```
-重要なページのビジュアルリグレッションテストを
-Playwrightのスクリーンショット機能で作成してください：
+画面の画像を保存し、次回との違いを調べます。
 
-対象ページ:
-- トップページ
-- 商品一覧ページ
-- 商品詳細ページ
-- カートページ
-- 決済ページ
-
-各ページで:
-- デスクトップ表示
-- モバイル表示
-- ダークモード
-- 異なるブラウザでの表示
-```
-
-**生成されるテストコード:**
 ```typescript
-// e2e/visual-regression.test.ts
-import { test, expect } from '@playwright/test';
-
-test.describe('ビジュアルリグレッションテスト', () => {
-  // デスクトップ表示のテスト
-  test.describe('デスクトップ表示', () => {
-    test.beforeEach(async ({ page }) => {
-      await page.setViewportSize({ width: 1920, height: 1080 });
-    });
-
-    test('トップページのスクリーンショット', async ({ page }) => {
-      await page.goto('https://example-shop.com');
-      await page.waitForLoadState('networkidle');
-      
-      // ヘッダーが表示されるまで待機
-      await expect(page.locator('[data-testid="header"]')).toBeVisible();
-      
-      await expect(page).toHaveScreenshot('homepage-desktop.png');
-    });
-
-    test('商品一覧ページのスクリーンショット', async ({ page }) => {
-      await page.goto('https://example-shop.com/products');
-      await page.waitForLoadState('networkidle');
-      
-      // 商品リストが読み込まれるまで待機
-      await expect(page.locator('[data-testid="product-list"]')).toBeVisible();
-      
-      await expect(page).toHaveScreenshot('products-desktop.png');
-    });
-
-    test('商品詳細ページのスクリーンショット', async ({ page }) => {
-      await page.goto('https://example-shop.com/products/laptop-001');
-      await page.waitForLoadState('networkidle');
-      
-      // 商品画像が読み込まれるまで待機
-      await expect(page.locator('[data-testid="product-image"]')).toBeVisible();
-      
-      await expect(page).toHaveScreenshot('product-detail-desktop.png');
-    });
-  });
-
-  // モバイル表示のテスト
-  test.describe('モバイル表示', () => {
-    test.beforeEach(async ({ page }) => {
-      await page.setViewportSize({ width: 375, height: 667 });
-    });
-
-    test('トップページ（モバイル）のスクリーンショット', async ({ page }) => {
-      await page.goto('https://example-shop.com');
-      await page.waitForLoadState('networkidle');
-      
-      await expect(page.locator('[data-testid="mobile-header"]')).toBeVisible();
-      
-      await expect(page).toHaveScreenshot('homepage-mobile.png');
-    });
-
-    test('ハンバーガーメニューのスクリーンショット', async ({ page }) => {
-      await page.goto('https://example-shop.com');
-      
-      // ハンバーガーメニューを開く
-      await page.click('[data-testid="hamburger-button"]');
-      await expect(page.locator('[data-testid="mobile-menu"]')).toBeVisible();
-      
-      await expect(page).toHaveScreenshot('mobile-menu.png');
-    });
-  });
-
-  // ダークモードのテスト
-  test.describe('ダークモード', () => {
-    test.beforeEach(async ({ page }) => {
-      // ダークモードを有効にする
-      await page.emulateMedia({ colorScheme: 'dark' });
-    });
-
-    test('トップページ（ダークモード）のスクリーンショット', async ({ page }) => {
-      await page.goto('https://example-shop.com');
-      await page.waitForLoadState('networkidle');
-      
-      await expect(page).toHaveScreenshot('homepage-dark.png');
-    });
-
-    test('商品詳細ページ（ダークモード）のスクリーンショット', async ({ page }) => {
-      await page.goto('https://example-shop.com/products/laptop-001');
-      await page.waitForLoadState('networkidle');
-      
-      await expect(page).toHaveScreenshot('product-detail-dark.png');
-    });
-  });
-
-  // 異なる状態でのテスト
-  test.describe('状態別スクリーンショット', () => {
-    test('エラーページのスクリーンショット', async ({ page }) => {
-      await page.goto('https://example-shop.com/nonexistent-page');
-      
-      await expect(page.locator('[data-testid="error-404"]')).toBeVisible();
-      await expect(page).toHaveScreenshot('error-404.png');
-    });
-
-    test('ローディング状態のスクリーンショット', async ({ page }) => {
-      // ネットワークを遅くしてローディング状態を再現
-      await page.route('**/api/products', route => {
-        setTimeout(() => route.continue(), 2000);
-      });
-      
-      await page.goto('https://example-shop.com/products');
-      
-      // ローディングスピナーが表示されることを確認
-      await expect(page.locator('[data-testid="loading-spinner"]')).toBeVisible();
-      await expect(page).toHaveScreenshot('loading-state.png');
-    });
-
-    test('空のカートページのスクリーンショット', async ({ page }) => {
-      await page.goto('https://example-shop.com/cart');
-      
-      await expect(page.locator('[data-testid="empty-cart"]')).toBeVisible();
-      await expect(page).toHaveScreenshot('empty-cart.png');
-    });
+test('商品一覧の見た目', async ({ page }) => {
+  await page.goto('/products');
+  await expect(page.getByRole('heading', { name: '商品一覧' })).toBeVisible();
+  await expect(page).toHaveScreenshot('products.png', {
+    mask: [page.getByTestId('current-time')], // 毎回変わる部分を除く
   });
 });
 ```
+
+初回は比べる画像がないため失敗し、画像が作られます。内容を目で確かめてからコミットします。文字の描き方はOSで違うので、画像を作る環境と比べる環境をそろえてください。意図した変更なら `npx playwright test --update-snapshots` で更新します。
 
 ### アクセシビリティテスト
 
-**プロンプト例:**
-```
-Webアクセシビリティの自動テストを
-Playwright + axe-coreで作成してください：
-
-チェック項目:
-- WCAG 2.1 AA準拠
-- キーボードナビゲーション
-- スクリーンリーダー対応
-- カラーコントラスト
-- フォーカス管理
-
-対象ページ:
-- 主要なユーザーフロー
-- フォームページ
-- 動的コンテンツページ
+```bash
+npm install -D @axe-core/playwright
 ```
 
-**生成されるテストコード:**
 ```typescript
-// e2e/accessibility.test.ts
-import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { test, expect } from '@playwright/test';
 
-test.describe('アクセシビリティテスト', () => {
-  test('トップページのアクセシビリティ', async ({ page }) => {
-    await page.goto('https://example-shop.com');
-    
-    const accessibilityScanResults = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
-      .analyze();
-    
-    expect(accessibilityScanResults.violations).toEqual([]);
-  });
+test('自動で見つかるアクセシビリティの問題がない', async ({ page }) => {
+  await page.goto('/signup');
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
 
-  test('フォームページのアクセシビリティ', async ({ page }) => {
-    await page.goto('https://example-shop.com/signup');
-    
-    const accessibilityScanResults = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
-      .analyze();
-    
-    expect(accessibilityScanResults.violations).toEqual([]);
-  });
-
-  test('キーボードナビゲーション', async ({ page }) => {
-    await page.goto('https://example-shop.com');
-    
-    // Tabキーでナビゲーション
-    await page.keyboard.press('Tab');
-    let focusedElement = await page.locator(':focus');
-    await expect(focusedElement).toBeVisible();
-    
-    // 複数回Tabを押してフォーカス移動を確認
-    for (let i = 0; i < 5; i++) {
-      await page.keyboard.press('Tab');
-      focusedElement = await page.locator(':focus');
-      await expect(focusedElement).toBeVisible();
-    }
-    
-    // Shift+Tabで逆方向ナビゲーション
-    await page.keyboard.press('Shift+Tab');
-    focusedElement = await page.locator(':focus');
-    await expect(focusedElement).toBeVisible();
-  });
-
-  test('フォームのキーボード操作', async ({ page }) => {
-    await page.goto('https://example-shop.com/signup');
-    
-    // Tabでフォーカス移動
-    await page.keyboard.press('Tab');
-    await page.keyboard.type('test@example.com');
-    
-    await page.keyboard.press('Tab');
-    await page.keyboard.type('SecurePass123!');
-    
-    await page.keyboard.press('Tab');
-    await page.keyboard.type('テストユーザー');
-    
-    // Enterキーで送信
-    await page.keyboard.press('Tab'); // 送信ボタンにフォーカス
-    await page.keyboard.press('Enter');
-    
-    // フォーム送信が実行されることを確認
-    await expect(page.locator('[data-testid="success-message"]')).toBeVisible();
-  });
-
-  test('ARIAラベルとロールの確認', async ({ page }) => {
-    await page.goto('https://example-shop.com/products');
-    
-    // 検索フォームのARIAラベル
-    const searchInput = page.locator('[data-testid="search-input"]');
-    await expect(searchInput).toHaveAttribute('aria-label', '商品を検索');
-    
-    // ナビゲーションのロール
-    const navigation = page.locator('[data-testid="main-navigation"]');
-    await expect(navigation).toHaveAttribute('role', 'navigation');
-    
-    // 商品リストのロール
-    const productList = page.locator('[data-testid="product-list"]');
-    await expect(productList).toHaveAttribute('role', 'list');
-    
-    // 商品アイテムのロール
-    const productItems = page.locator('[data-testid="product-item"]');
-    await expect(productItems.first()).toHaveAttribute('role', 'listitem');
-  });
-
-  test('カラーコントラストの確認', async ({ page }) => {
-    await page.goto('https://example-shop.com');
-    
-    const accessibilityScanResults = await new AxeBuilder({ page })
-      .withTags(['wcag2aa'])
-      .withRules(['color-contrast'])
-      .analyze();
-    
-    expect(accessibilityScanResults.violations).toEqual([]);
-  });
-
-  test('動的コンテンツのアクセシビリティ', async ({ page }) => {
-    await page.goto('https://example-shop.com/products');
-    
-    // 検索を実行して動的にコンテンツを更新
-    await page.fill('[data-testid="search-input"]', 'ノートパソコン');
-    await page.press('[data-testid="search-input"]', 'Enter');
-    
-    // 検索結果が読み込まれるまで待機
-    await expect(page.locator('[data-testid="search-results"]')).toBeVisible();
-    
-    // 動的に更新されたコンテンツのアクセシビリティをチェック
-    const accessibilityScanResults = await new AxeBuilder({ page })
-      .include('[data-testid="search-results"]')
-      .analyze();
-    
-    expect(accessibilityScanResults.violations).toEqual([]);
-    
-    // aria-live領域の確認
-    const searchStatus = page.locator('[data-testid="search-status"]');
-    await expect(searchStatus).toHaveAttribute('aria-live', 'polite');
-    await expect(searchStatus).toContainText('件の商品が見つかりました');
-  });
+test('キーボードだけで登録画面を操作できる', async ({ page }) => {
+  await page.goto('/signup');
+  const email = page.getByLabel('メールアドレス');
+  await email.focus();
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('パスワード', { exact: true })).toBeFocused();
 });
 ```
+
+`<nav>` や `<ul>` は、`role` 属性を書かなくても役割が伝わります。属性があるかどうかではなく、`getByRole('navigation')` で見つかるかを確かめます。
+
+自動の検査で見つかるのは問題の一部です。キーボードでの操作と、読み上げソフトでの確認も行ってください。
 
 ## パフォーマンステスト
 
-### Core Web Vitals の測定
+Googleが利用者の体験の目安として示しているCore Web Vitalsは、次の3つです。
 
-**プロンプト例:**
-```
-Core Web Vitalsを測定するE2Eテストを作成してください：
+| 指標 | 意味 | 良好の目安 |
+|---|---|---|
+| LCP | 主な内容が表示されるまでの時間 | 2.5秒以下 |
+| INP | 操作してから画面が反応するまでの時間 | 200ミリ秒以下 |
+| CLS | 表示中のレイアウトのずれ | 0.1以下 |
 
-測定項目:
-- LCP (Largest Contentful Paint)
-- FID (First Input Delay)
-- CLS (Cumulative Layout Shift)
-- FCP (First Contentful Paint)
-- TTI (Time to Interactive)
+以前のFIDは、2024年3月にINPへ置き換わりました。
 
-対象ページ:
-- トップページ
-- 商品一覧ページ
-- 商品詳細ページ
+手元での確認には、ChromeのLighthouseを使います。INPは実際の操作が必要なので、Lighthouseの結果だけでは分かりません。公開後に `web-vitals` ライブラリなどで、利用者の環境での値を集めます。最新の定義は[web.dev](https://web.dev/articles/vitals)で確認してください。
 
-閾値:
-- LCP: 2.5秒以下
-- FID: 100ms以下
-- CLS: 0.1以下
-```
-
-**生成されるテストコード:**
-```typescript
-// e2e/performance.test.ts
-import { test, expect } from '@playwright/test';
-
-test.describe('パフォーマンステスト', () => {
-  test('トップページのCore Web Vitals', async ({ page }) => {
-    // パフォーマンス測定を開始
-    await page.goto('https://example-shop.com', { waitUntil: 'networkidle' });
-    
-    // Core Web Vitalsを測定
-    const metrics = await page.evaluate(() => {
-      return new Promise((resolve) => {
-        new PerformanceObserver((list) => {
-          const entries = list.getEntries();
-          const metrics = {};
-          
-          entries.forEach((entry) => {
-            if (entry.entryType === 'largest-contentful-paint') {
-              metrics.lcp = entry.startTime;
-            }
-            if (entry.entryType === 'first-input') {
-              metrics.fid = entry.processingStart - entry.startTime;
-            }
-            if (entry.entryType === 'layout-shift' && !entry.hadRecentInput) {
-              metrics.cls = (metrics.cls || 0) + entry.value;
-            }
-          });
-          
-          // FCPとTTIも取得
-          const navigation = performance.getEntriesByType('navigation')[0];
-          metrics.fcp = performance.getEntriesByName('first-contentful-paint')[0]?.startTime;
-          metrics.tti = navigation.loadEventEnd - navigation.fetchStart;
-          
-          resolve(metrics);
-        }).observe({ entryTypes: ['largest-contentful-paint', 'first-input', 'layout-shift'] });
-        
-        // タイムアウト設定
-        setTimeout(() => resolve({}), 10000);
-      });
-    });
-    
-    // 閾値チェック
-    if (metrics.lcp) {
-      expect(metrics.lcp).toBeLessThan(2500); // 2.5秒以下
-    }
-    if (metrics.fid) {
-      expect(metrics.fid).toBeLessThan(100); // 100ms以下
-    }
-    if (metrics.cls) {
-      expect(metrics.cls).toBeLessThan(0.1); // 0.1以下
-    }
-    if (metrics.fcp) {
-      expect(metrics.fcp).toBeLessThan(1800); // 1.8秒以下
-    }
-    
-    console.log('Performance Metrics:', metrics);
-  });
-
-  test('商品一覧ページの読み込み時間', async ({ page }) => {
-    const startTime = Date.now();
-    
-    await page.goto('https://example-shop.com/products');
-    await page.waitForSelector('[data-testid="product-list"]');
-    
-    const loadTime = Date.now() - startTime;
-    
-    // 3秒以内に読み込み完了
-    expect(loadTime).toBeLessThan(3000);
-    
-    // 商品画像の遅延読み込みをテスト
-    const images = page.locator('[data-testid="product-image"]');
-    const imageCount = await images.count();
-    
-    // 最初の数枚の画像が読み込まれることを確認
-    for (let i = 0; i < Math.min(imageCount, 6); i++) {
-      await expect(images.nth(i)).toBeVisible();
-    }
-  });
-
-  test('検索機能のレスポンス時間', async ({ page }) => {
-    await page.goto('https://example-shop.com/products');
-    
-    const startTime = Date.now();
-    
-    await page.fill('[data-testid="search-input"]', 'ノートパソコン');
-    await page.press('[data-testid="search-input"]', 'Enter');
-    
-    // 検索結果が表示されるまで待機
-    await page.waitForSelector('[data-testid="search-results"]');
-    
-    const searchTime = Date.now() - startTime;
-    
-    // 検索は1秒以内に完了
-    expect(searchTime).toBeLessThan(1000);
-    
-    // 結果件数が表示されることを確認
-    await expect(page.locator('[data-testid="search-count"]')).toBeVisible();
-  });
-});
-```
+E2Eテストの中で時間を測ると、実行する機械の混み具合で結果が変わります。機能が動くかを確かめるテストとは分けてください。
 
 ## 次のステップ
 
@@ -811,3 +349,5 @@ E2Eテストを理解したら：
 - [結合テスト](07-integration-testing.md) - 結合テストとの組み合わせ
 - [単体テスト](06-unit-testing.md) - テストピラミッドの理解
 - [統合ツール](../02-features/integration-tools.md) - Playwright MCP連携
+
+**タグ** #中級者 #テスト

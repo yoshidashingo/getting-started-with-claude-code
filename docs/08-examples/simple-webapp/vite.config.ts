@@ -7,11 +7,11 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      '@': resolve(__dirname, 'src'),
-      '@/components': resolve(__dirname, 'src/components'),
-      '@/hooks': resolve(__dirname, 'src/hooks'),
-      '@/types': resolve(__dirname, 'src/types'),
-      '@/utils': resolve(__dirname, 'src/utils'),
+      '@': resolve(import.meta.dirname, 'src'),
+      '@/components': resolve(import.meta.dirname, 'src/components'),
+      '@/hooks': resolve(import.meta.dirname, 'src/hooks'),
+      '@/types': resolve(import.meta.dirname, 'src/types'),
+      '@/utils': resolve(import.meta.dirname, 'src/utils'),
     },
   },
   server: {
@@ -21,9 +21,5 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: true,
-  },
-  test: {
-    globals: true,
-    environment: 'jsdom',
   },
 })

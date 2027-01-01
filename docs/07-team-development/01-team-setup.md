@@ -1,204 +1,93 @@
 # チーム開発セットアップ
 
-Claude Codeを活用したチーム開発環境の構築と設定方法について詳細に解説します。開発者間での環境統一とベストプラクティスの実装を通じて、効率的なチーム開発を実現します。
+チームでClaude Codeを使うときに、最初にそろえるものを決めます。全部を一度に標準化する必要はありません。**動かし方・規約・権限**の3つから始めます。
 
 ## 概要
 
-### チーム開発環境統一の重要性
+| そろえるもの | 置き場所 | 効果 |
+|---|---|---|
+| 動かし方（Node.jsの版、コマンド） | `package.json`、`.nvmrc` | 「自分のPCでは動く」を減らす |
+| 規約と構成の説明 | `CLAUDE.md` | Claudeにも新しいメンバーにも同じ説明が届く |
+| 許可する操作 | `.claude/settings.json` | 確認の手間と、危険な操作を減らす |
+| コードの整形 | Prettier、ESLintの設定 | 見た目の違いによる差分を減らす |
 
-チーム開発において環境の統一は以下の理由で重要です：
+これらは**プロジェクトのリポジトリ**に置きます。設定だけを別のリポジトリに分けてコピーする方法は、更新の漏れと上書きが起きやすいため、最初は勧めません。
 
-- **再現性の確保**: 全員が同じ環境で開発することで、「私の環境では動く」問題を回避
-- **オンボーディングの効率化**: 新メンバーが素早く開発に参加可能
-- **トラブルシューティングの簡素化**: 共通の環境により問題解決が容易
-- **品質の統一**: 同じツールと設定により一貫したコード品質を実現
+## ステップ1: 動かし方をそろえる
 
-### 統一すべき要素
-
-1. **Claude Code設定**: プロンプトテンプレート、設定ファイル
-2. **開発ツール**: エディタ、拡張機能、フォーマッター
-3. **プロジェクト構造**: ディレクトリ構成、命名規則
-4. **ドキュメント管理**: 設計原則、コーディング規約
-5. **自動化ツール**: テスト、ビルド、デプロイ設定
-
-## チーム環境構築手順
-
-### ステップ1: チーム設定リポジトリの作成
-
-#### 1.1 設定管理リポジトリの準備
+使うNode.jsの版を決め、ファイルに書きます。
 
 ```bash
-# チーム設定用リポジトリの作成
-mkdir team-claude-config
-cd team-claude-config
-
-# 基本構造の作成
-mkdir -p {claude-templates,editor-config,project-templates,docs}
+echo "24" > .nvmrc
+npm pkg set engines.node=">=24"
 ```
 
-#### 1.2 基本ディレクトリ構造
+`package-lock.json` もGitに入れ、メンバーは `npm ci` で同じ版を入れます。
 
-```
-team-claude-config/
-├── README.md                    # セットアップガイド
-├── claude-templates/            # Claude用プロンプトテンプレート
-│   ├── code-review.md
-│   ├── refactoring.md
-│   ├── testing.md
-│   └── documentation.md
-├── editor-config/               # エディタ設定
-│   ├── .vscode/
-│   ├── .editorconfig
-│   └── prettier.config.js
-├── project-templates/           # プロジェクトテンプレート
-│   ├── web-app/
-│   ├── api-server/
-│   └── library/
-├── docs/                        # チーム開発ドキュメント
-│   ├── coding-standards.md
-│   ├── design-principles.md
-│   └── workflow.md
-└── scripts/                     # セットアップスクリプト
-    ├── setup-dev-env.sh
-    └── sync-config.sh
-```
+`package.json` に、確認用のコマンドをそろえます。実在する道具に合わせてください。
 
-### ステップ2: Claude Code設定の統一
-
-#### 2.1 共通プロンプトテンプレートの作成
-
-**claude-templates/code-review.md**:
-```markdown
-# コードレビュープロンプト
-
-以下のコードをレビューしてください。チームの設計原則に従って評価し、改善提案を行ってください。
-
-## レビュー観点
-- [ ] コーディング規約への準拠
-- [ ] 設計原則との整合性
-- [ ] テストカバレッジ
-- [ ] パフォーマンス
-- [ ] セキュリティ
-- [ ] 保守性
-
-## コード
-[ここにコードを貼り付け]
-
-## 期待する出力
-1. 良い点の指摘
-2. 改善が必要な点
-3. 具体的な修正提案
-4. 代替実装案（必要に応じて）
-```
-
-**claude-templates/refactoring.md**:
-```markdown
-# リファクタリングプロンプト
-
-以下のコードをチームの設計原則に基づいてリファクタリングしてください。
-
-## リファクタリング目標
-- [ ] 可読性の向上
-- [ ] 保守性の向上
-- [ ] テスタビリティの向上
-- [ ] パフォーマンスの最適化
-
-## 現在のコード
-[ここにコードを貼り付け]
-
-## 制約条件
-- 既存のAPIは変更しない
-- テストは全て通る状態を維持
-- チームのコーディング規約に準拠
-
-## 期待する出力
-1. リファクタリング後のコード
-2. 変更点の説明
-3. 改善された点の説明
-```
-
-#### 2.2 チーム設計原則の定義
-
-**docs/design-principles.md**:
-```markdown
-# チーム設計原則
-
-## コード品質原則
-
-### 1. 可読性優先
-- 変数名は意図を明確に表現
-- 関数は単一責任を持つ
-- コメントは「なぜ」を説明
-
-### 2. テスタビリティ
-- 依存関係の注入を活用
-- 純粋関数を優先
-- モックしやすい設計
-
-### 3. 保守性
-- DRY原則の適用
-- 適切な抽象化レベル
-- 変更に強い設計
-
-## アーキテクチャ原則
-
-### 1. レイヤー分離
-- プレゼンテーション層
-- ビジネスロジック層
-- データアクセス層
-
-### 2. 依存関係の管理
-- 上位層は下位層に依存
-- インターフェースによる抽象化
-- 循環依存の回避
-
-## Claude Code活用原則
-
-### 1. プロンプト設計
-- 具体的で明確な指示
-- コンテキストの適切な提供
-- 期待する出力形式の明示
-
-### 2. コード生成
-- 生成後の必須レビュー
-- テストコードの同時生成
-- ドキュメントの更新
-```
-
-### ステップ3: 開発環境の統一
-
-#### 3.1 エディタ設定の統一
-
-**editor-config/.vscode/settings.json**:
 ```json
 {
-  "editor.formatOnSave": true,
-  "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": true,
-    "source.organizeImports": true
-  },
-  "editor.rulers": [80, 120],
-  "files.trimTrailingWhitespace": true,
-  "files.insertFinalNewline": true,
-  "typescript.preferences.importModuleSpecifier": "relative",
-  "javascript.preferences.importModuleSpecifier": "relative"
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest",
+    "check": "npm run lint && npm run format:check && npm test -- --run && npm run build"
+  }
 }
 ```
 
-**editor-config/.vscode/extensions.json**:
+ライブラリの版を記事から書き写すと古くなります。新しく作るときは `npm create vite@latest` のような公式の作成コマンドを使い、作られた `package-lock.json` をチームの基準にします。
+
+## ステップ2: CLAUDE.mdを作る
+
+プロジェクトのフォルダで `/init` を実行し、下書きをチームで直します。
+
+```markdown
+# 予約管理アプリ
+
+## コマンド
+- 開発: `npm run dev`
+- 変更後の確認: `npm run check`
+
+## 構成
+- `src/features/` 機能ごとの画面と処理
+- `src/shared/` 2つ以上の機能で使うもの
+
+## 約束
+- 日時はUTCで保存し、表示するときに日本時間へ変える
+- 新しいライブラリを入れる前に、理由を説明して確認を取る
+- 仕様が曖昧なら、推測で実装せず質問する
+```
+
+「きれいなコードを書く」のような言葉は、人によって受け取り方が違います。確かめられる形で書きます。整形の規則は、文章ではなくPrettierやESLintに任せます。
+
+`CLAUDE.md` もコードと同じようにプルリクエストで変更します。Claudeが同じ間違いを2回したら、追記を検討する合図です。
+
+## ステップ3: 権限をそろえる
+
+`.claude/settings.json` に、チームで共有する権限を書きます。
+
 ```json
 {
-  "recommendations": [
-    "esbenp.prettier-vscode",
-    "dbaeumer.vscode-eslint",
-    "ms-vscode.vscode-typescript-next",
-    "bradlc.vscode-tailwindcss",
-    "ms-vscode.test-adapter-converter"
-  ]
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": ["Bash(npm run check)", "Bash(npm run lint)", "Bash(npm test *)"],
+    "ask": ["Bash(git push *)"],
+    "deny": ["Read(./.env)", "Read(./.env.*)"]
+  }
 }
 ```
 
-**editor-config/.editorconfig**:
+個人の設定は `.claude/settings.local.json` に書き、`.gitignore` に追加します。守れる範囲は[設定ファイル詳細](../12-configuration.md#守れる範囲を知っておく)を読んでください。
+
+## ステップ4: エディタの設定をそろえる
+
+`.editorconfig` は、多くのエディタが対応しています。
+
 ```ini
 root = true
 
@@ -206,379 +95,102 @@ root = true
 charset = utf-8
 end_of_line = lf
 insert_final_newline = true
-trim_trailing_whitespace = true
 indent_style = space
 indent_size = 2
+trim_trailing_whitespace = true
 
 [*.md]
 trim_trailing_whitespace = false
-
-[*.{yml,yaml}]
-indent_size = 2
-
-[*.py]
-indent_size = 4
 ```
 
-#### 3.2 コードフォーマット設定
+VS Codeを使うチームは `.vscode/settings.json` も共有できます。
 
-**editor-config/prettier.config.js**:
-```javascript
-module.exports = {
-  semi: true,
-  trailingComma: 'es5',
-  singleQuote: true,
-  printWidth: 80,
-  tabWidth: 2,
-  useTabs: false,
-  bracketSpacing: true,
-  arrowParens: 'avoid',
-  endOfLine: 'lf',
-};
-```
-
-### ステップ4: プロジェクトテンプレートの作成
-
-#### 4.1 Webアプリケーションテンプレート
-
-**project-templates/web-app/package.json**:
 ```json
 {
-  "name": "team-web-app-template",
-  "version": "1.0.0",
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "test": "vitest",
-    "test:e2e": "playwright test",
-    "lint": "eslint src --ext .ts,.tsx",
-    "format": "prettier --write src"
-  },
-  "dependencies": {
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0"
-  },
-  "devDependencies": {
-    "@types/react": "^18.2.0",
-    "@types/react-dom": "^18.2.0",
-    "@typescript-eslint/eslint-plugin": "^6.0.0",
-    "@typescript-eslint/parser": "^6.0.0",
-    "@vitejs/plugin-react": "^4.0.0",
-    "eslint": "^8.45.0",
-    "eslint-plugin-react-hooks": "^4.6.0",
-    "eslint-plugin-react-refresh": "^0.4.3",
-    "playwright": "^1.40.0",
-    "prettier": "^3.0.0",
-    "typescript": "^5.0.2",
-    "vite": "^4.4.5",
-    "vitest": "^0.34.0"
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
   }
 }
 ```
 
-#### 4.2 プロジェクト構造テンプレート
+## ステップ5: コミット前に確認する
 
-**project-templates/web-app/src/structure.md**:
-```markdown
-# プロジェクト構造
-
-```
-src/
-├── components/          # 再利用可能なコンポーネント
-│   ├── ui/             # 基本UIコンポーネント
-│   └── features/       # 機能別コンポーネント
-├── hooks/              # カスタムフック
-├── services/           # API通信・外部サービス
-├── utils/              # ユーティリティ関数
-├── types/              # TypeScript型定義
-├── constants/          # 定数定義
-├── styles/             # スタイル定義
-└── __tests__/          # テストファイル
-```
-
-## 命名規則
-
-### ファイル・ディレクトリ
-- コンポーネント: PascalCase (Button.tsx)
-- フック: camelCase (useAuth.ts)
-- ユーティリティ: camelCase (formatDate.ts)
-- 定数: UPPER_SNAKE_CASE (API_ENDPOINTS.ts)
-
-### 変数・関数
-- 変数: camelCase
-- 関数: camelCase
-- 定数: UPPER_SNAKE_CASE
-- 型: PascalCase
-```
-
-### ステップ5: 自動化スクリプトの作成
-
-#### 5.1 開発環境セットアップスクリプト
-
-**scripts/setup-dev-env.sh**:
-```bash
-#!/bin/bash
-
-echo "🚀 チーム開発環境をセットアップしています..."
-
-# 現在のディレクトリを確認
-if [ ! -f "package.json" ]; then
-    echo "❌ package.jsonが見つかりません。プロジェクトルートで実行してください。"
-    exit 1
-fi
-
-# エディタ設定をコピー
-echo "📝 エディタ設定をコピーしています..."
-cp -r ../team-claude-config/editor-config/.vscode ./ 2>/dev/null || true
-cp ../team-claude-config/editor-config/.editorconfig ./ 2>/dev/null || true
-cp ../team-claude-config/editor-config/prettier.config.js ./ 2>/dev/null || true
-
-# Claude テンプレートをコピー
-echo "🤖 Claude テンプレートをコピーしています..."
-mkdir -p .claude/templates
-cp -r ../team-claude-config/claude-templates/* .claude/templates/ 2>/dev/null || true
-
-# 依存関係をインストール
-echo "📦 依存関係をインストールしています..."
-npm install
-
-# Git hooks をセットアップ
-echo "🔧 Git hooks をセットアップしています..."
-npx husky install 2>/dev/null || true
-
-echo "✅ セットアップが完了しました！"
-echo ""
-echo "次のステップ:"
-echo "1. .claude/templates/ のプロンプトテンプレートを確認"
-echo "2. docs/design-principles.md でチーム設計原則を確認"
-echo "3. npm run dev でプロジェクトを起動"
-```
-
-#### 5.2 設定同期スクリプト
-
-**scripts/sync-config.sh**:
-```bash
-#!/bin/bash
-
-echo "🔄 チーム設定を同期しています..."
-
-# チーム設定リポジトリから最新を取得
-cd ../team-claude-config
-git pull origin main
-
-cd - > /dev/null
-
-# 設定ファイルを更新
-echo "📝 設定ファイルを更新しています..."
-cp -r ../team-claude-config/editor-config/.vscode ./ 2>/dev/null || true
-cp ../team-claude-config/editor-config/.editorconfig ./ 2>/dev/null || true
-cp ../team-claude-config/editor-config/prettier.config.js ./ 2>/dev/null || true
-
-# Claude テンプレートを更新
-echo "🤖 Claude テンプレートを更新しています..."
-cp -r ../team-claude-config/claude-templates/* .claude/templates/ 2>/dev/null || true
-
-# チーム設計原則を更新
-echo "📋 設計原則を更新しています..."
-mkdir -p docs/team
-cp ../team-claude-config/docs/* docs/team/ 2>/dev/null || true
-
-echo "✅ 設定の同期が完了しました！"
-```
-
-## チーム開発ワークフロー
-
-### 新メンバーのオンボーディング
-
-#### 1. 環境セットアップ（15分）
+`package.json` に `pre-commit` と書くだけでは、Gitのコミット時に実行されません。Huskyなどを使います。
 
 ```bash
-# 1. チーム設定リポジトリをクローン
-git clone https://github.com/your-team/team-claude-config.git
-
-# 2. プロジェクトリポジトリをクローン
-git clone https://github.com/your-team/your-project.git
-cd your-project
-
-# 3. 開発環境をセットアップ
-../team-claude-config/scripts/setup-dev-env.sh
+npm install -D husky lint-staged
+npx husky init
 ```
 
-#### 2. チーム規約の確認（30分）
+作られた `.husky/pre-commit` の中身を、次の1行に置き換えます。
 
-- [ ] `docs/team/design-principles.md` を読む
-- [ ] `docs/team/coding-standards.md` を確認
-- [ ] `.claude/templates/` のプロンプトテンプレートを確認
-- [ ] サンプルプロジェクトで動作確認
-
-#### 3. 初回開発タスク（60分）
-
-- [ ] 簡単な機能追加タスクを実施
-- [ ] Claude テンプレートを使用してコード生成
-- [ ] チームレビューを受ける
-
-### 日常的な開発フロー
-
-#### 1. 作業開始時
-
-```bash
-# 最新の設定を同期
-./scripts/sync-config.sh
-
-# 最新のコードを取得
-git pull origin main
+```sh
+npx lint-staged
 ```
 
-#### 2. 開発中
+`package.json` に対象を書きます。
 
-- Claude テンプレートを活用したコード生成
-- チーム設計原則に基づく実装
-- 定期的なコードフォーマット実行
-
-#### 3. コミット前
-
-```bash
-# コードフォーマット
-npm run format
-
-# リント実行
-npm run lint
-
-# テスト実行
-npm run test
-```
-
-## ベストプラクティス
-
-### 1. 設定管理
-
-#### 設定の版数管理
-- チーム設定リポジトリでバージョンタグを使用
-- 破壊的変更は事前にチーム内で合意
-- 段階的なロールアウト計画
-
-#### 設定の文書化
-```markdown
-# 設定変更ログ
-
-## v2.1.0 (2024-01-15)
-- Prettier設定にtrailingCommaを追加
-- ESLint規則を更新
-- 新しいClaude テンプレートを追加
-
-## v2.0.0 (2024-01-01)
-- TypeScript 5.0対応
-- 新しいプロジェクト構造テンプレート
-- 破壊的変更: 古いESLint設定を削除
-```
-
-### 2. Claude Code活用
-
-#### プロンプトテンプレートの管理
-- チーム共通のテンプレートを使用
-- 個人的なカスタマイズは個別ファイルで管理
-- 効果的なテンプレートはチームで共有
-
-#### コード生成のガイドライン
-```markdown
-# Claude Code使用ガイドライン
-
-## 必須事項
-- [ ] 生成されたコードは必ずレビューする
-- [ ] テストコードも同時に生成する
-- [ ] チーム設計原則との整合性を確認
-
-## 推奨事項
-- [ ] 複雑な処理は段階的に生成
-- [ ] 生成理由をコミットメッセージに記載
-- [ ] 生成したコードの理解を深める
-```
-
-### 3. 品質管理
-
-#### 自動化チェック
 ```json
 {
-  "scripts": {
-    "pre-commit": "lint-staged",
-    "pre-push": "npm run test && npm run build"
-  },
   "lint-staged": {
-    "*.{ts,tsx,js,jsx}": [
-      "prettier --write",
-      "eslint --fix"
-    ],
-    "*.md": [
-      "prettier --write"
-    ]
+    "*.{ts,tsx}": ["eslint --fix", "prettier --write"],
+    "*.{json,md,css}": "prettier --write"
   }
 }
 ```
 
-#### コードレビュー基準
-- チーム設計原則への準拠
-- テストカバレッジの確保
-- ドキュメントの更新
-- パフォーマンスへの配慮
+コミット前の確認は省略できてしまいます。最後の確認は[CI](../06-development-process/09-build-automation.md)で行います。
 
-## トラブルシューティング
+## よく使う依頼を共有する
 
-### よくある問題と解決方法
+同じ依頼文を何度も使うなら、スキルとして保存します。`.claude/skills/review-checklist/SKILL.md` の例です。
 
-#### 1. 設定の不整合
+```markdown
+---
+name: review-checklist
+description: チームの観点で、mainとの差分を確認する
+---
 
-**問題**: メンバー間で異なるフォーマット結果
-```bash
-# 解決方法: 設定を再同期
-./scripts/sync-config.sh
-npm run format
+mainブランチとの差分を読み、次の順に確認してください。ファイルは変更しません。
+
+1. 仕様と違う動作になる入力
+2. エラーが起きたときに、利用者が次に何をすればよいか分かるか
+3. 追加したテストが、変更した動作を確かめているか
+
+問題ごとに、ファイルと行、起こること、直し方を示してください。
 ```
 
-#### 2. Claude テンプレートが見つからない
+チームのだれもが `/review-checklist` で呼び出せます。`.claude/templates/` のような独自の場所に置いたファイルは、自動では読み込まれません。
 
-**問題**: `.claude/templates/` が空
-```bash
-# 解決方法: テンプレートを再コピー
-mkdir -p .claude/templates
-cp -r ../team-claude-config/claude-templates/* .claude/templates/
-```
+## 新しいメンバーの最初の日
 
-#### 3. エディタ設定が反映されない
+1. リポジトリを取得し、`npm ci` と `npm run check` が成功することを確かめる
+2. `CLAUDE.md` を読む。分からない言葉があれば、そこが直すべき箇所
+3. Claude Codeで「このプロジェクトの構成と、変更してから公開するまでの流れを説明して」と頼み、`CLAUDE.md` と見比べる
+4. 小さな修正を1つ選び、プルリクエストまで進める
 
-**問題**: VSCode設定が適用されない
-```bash
-# 解決方法: VSCodeを再起動し、設定を確認
-code --install-extension esbenp.prettier-vscode
-code --install-extension dbaeumer.vscode-eslint
-```
+詰まった点は、本人がその場でドキュメントを直すと、次の人が同じところで止まりません。
 
-### サポート体制
+## うまくいかないとき
 
-#### 1. 内部サポート
-- チーム内のClaude Code エキスパートを指名
-- 定期的な知識共有セッション
-- 問題解決のためのSlackチャンネル
-
-#### 2. 外部リソース
-- [Claude Code公式ドキュメント](../README.md)
-- [トラブルシューティングガイド](../09-troubleshooting.md)
-- コミュニティフォーラム
+| 症状 | 確認すること |
+|---|---|
+| 人によって整形の結果が違う | PrettierがdevDependenciesに入っているか。エディタ側の別の整形機能が動いていないか |
+| Claudeが規約を守らない | `/context all` に `CLAUDE.md` が出ているか。書き方が具体的か |
+| 権限が反映されない | `/status` で読み込まれた設定を確かめる |
 
 ## 次のステップ
 
-チーム開発環境のセットアップが完了したら、次の段階に進みましょう：
-
-### 即座に実践
-1. **[共有環境管理](02-shared-environment.md)** - ツールと設定の詳細な標準化
-2. **[共有コンテキスト管理](03-shared-context.md)** - チーム知識の共有システム
-
-### 段階的な改善
-1. **[GitHub連携](04-github-integration.md)** - バージョン管理との統合
-2. **[大規模開発テクニック](05-large-scale-techniques.md)** - スケーラブルな開発手法
+1. **[共有環境管理](02-shared-environment.md)** - 秘密情報、MCP、コンテナ
+2. **[共有コンテキスト管理](03-shared-context.md)** - 決めたことの残し方
+3. **[GitHub連携](04-github-integration.md)** - プルリクエストの流れ
 
 ---
 
 **関連ドキュメント:**
 - [チーム開発概要](README.md) - チーム開発の全体像
 - [設計原則管理](../06-development-process/03-design-principles.md) - 設計原則の詳細
-- [外部ツール連携](../02-features/integration-tools.md) - 開発ツールとの連携
+
+**タグ** #中級者 #チーム開発

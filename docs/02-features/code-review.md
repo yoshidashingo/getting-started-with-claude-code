@@ -38,7 +38,7 @@ const f = (u: any[], s: string) => {
 ```
 
 **Claude Codeのレビュー:**
-```
+````
 コードレビュー結果:
 
 問題点:
@@ -102,7 +102,7 @@ const searchUsers = (
 - 保守性: 型安全性の向上
 - 拡張性: 検索対象フィールドの柔軟な指定
 - パフォーマンス: 検索語の正規化を1回のみ実行
-```
+````
 
 #### DRY原則の適用
 
@@ -125,7 +125,7 @@ const validateZipCode = (zipCode: string): boolean => {
 ```
 
 **Claude Codeのレビュー:**
-```
+````
 コードレビュー結果:
 
 問題点:
@@ -142,7 +142,7 @@ type ValidationPattern = {
   errorMessage: string;
 };
 
-const validationPatterns: Record<string, ValidationPattern> = {
+const validationPatterns = {
   email: {
     pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
     errorMessage: '有効なメールアドレスを入力してください'
@@ -155,7 +155,7 @@ const validationPatterns: Record<string, ValidationPattern> = {
     pattern: /^\d{3}-\d{4}$/,
     errorMessage: '郵便番号は XXX-XXXX の形式で入力してください'
   }
-};
+} satisfies Record<string, ValidationPattern>;
 
 const validateField = (value: string, type: keyof typeof validationPatterns): {
   isValid: boolean;
@@ -229,7 +229,7 @@ validator.addRule('email', {
 - 検証ルールの一元管理
 - 拡張性の向上
 - エラーメッセージの統一
-```
+````
 
 ### 2. セキュリティ
 
@@ -244,7 +244,7 @@ const getUserById = async (userId: string) => {
 ```
 
 **Claude Codeのレビュー:**
-```
+````
 セキュリティレビュー結果:
 
 🚨 重大な脆弱性: SQLインジェクション
@@ -299,7 +299,7 @@ const getUserById = async (userId: string): Promise<User | null> => {
 - 最小権限の原則（データベースユーザーの権限制限）
 - エラーメッセージでの情報漏洩防止
 - ログ記録とモニタリング
-```
+````
 
 #### XSS対策
 
@@ -312,7 +312,7 @@ const displayUserComment = (comment: string) => {
 ```
 
 **Claude Codeのレビュー:**
-```
+````
 セキュリティレビュー結果:
 
 🚨 XSS（Cross-Site Scripting）脆弱性
@@ -383,9 +383,9 @@ const CommentDisplayWithHTML: React.FC<CommentProps> = ({ comment }) => {
 Content Security Policy (CSP) の設定:
 ```html
 <meta http-equiv="Content-Security-Policy" 
-      content="default-src 'self'; script-src 'self' 'unsafe-inline';">
+      content="default-src 'self'; script-src 'self';">
 ```
-```
+````
 
 ### 3. パフォーマンス
 
@@ -407,7 +407,7 @@ const getUsersWithPosts = async () => {
 ```
 
 **Claude Codeのレビュー:**
-```
+````
 パフォーマンスレビュー結果:
 
 ⚠️ N+1クエリ問題
@@ -490,7 +490,7 @@ const getUsersWithPosts = async (): Promise<UserWithPosts[]> => {
 - クエリ数: 101回 → 2回
 - 実行時間: 大幅短縮
 - データベース負荷: 軽減
-```
+````
 
 ### 4. 設計とアーキテクチャ
 
@@ -537,7 +537,7 @@ class UserService {
 ```
 
 **Claude Codeのレビュー:**
-```
+````
 設計レビュー結果:
 
 ⚠️ 単一責任原則（SRP）の違反
@@ -631,13 +631,15 @@ class UserService {
       const hashedPassword = await this.passwordService.hash(userData.password);
       
       // ユーザー作成
+      // 受け取った値をそのまま渡すと、role などを勝手に設定される
       const user = await this.userRepository.create({
-        ...userData,
+        name: userData.name,
+        email: userData.email,
         password: hashedPassword
       });
       
       // 非同期処理（メール送信、統計更新）
-      this.handlePostCreationTasks(user);
+      void this.handlePostCreationTasks(user);
       
       this.logger.info('User created successfully', { userId: user.id });
       
@@ -685,7 +687,7 @@ const userService = container.get<UserService>(UserService);
 - 保守性の向上
 - 再利用性の向上
 - 依存関係の明確化
-```
+````
 
 ## 自動レビューの活用
 
@@ -742,3 +744,5 @@ const userService = container.get<UserService>(UserService);
 - [デバッグサポート](debugging-support.md) - エラー解決との連携
 - [単体テスト](../06-development-process/06-unit-testing.md) - テスト品質の向上
 - [設計原則管理](../06-development-process/03-design-principles.md) - 品質基準の設定
+
+**タグ** #中級者 #レビュー

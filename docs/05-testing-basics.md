@@ -1,719 +1,280 @@
-# テスト基礎 - Playwright MCPでの自動テスト
+# テスト基礎
 
-Claude Codeを使ったPlaywright MCPでの自動テスト基礎について説明します。テスト実行、デバッグ、結果解釈の実践的な手順を学習できます。
+[チュートリアル](04-quick-tutorial.md)で作ったタスク管理アプリに、自動テストを付けます。一度書いておけば、機能を足すたびに「前に動いていたこと」を数秒で確かめられます。
 
-## Playwright MCPとは
+> 単体・画面テストのコードは2027年1月1日に、チュートリアルのアプリとVitest 5で実行し、9件すべて成功しています。ブラウザテストの例は型だけを確認したもので、実行はしていません。
 
-Playwright MCPは、Claude CodeでPlaywrightを使用したE2Eテストを効率的に作成・実行するためのModel Context Protocol（MCP）サーバーです。ブラウザ自動化を通じて、実際のユーザー操作をシミュレートしたテストが可能です。
+## テストの種類
 
-### 主な特徴
+| 種類 | 確かめること | この章で使う道具 |
+|---|---|---|
+| 単体テスト | 1つの関数が正しい結果を返すか | Vitest |
+| 画面のテスト | 利用者の操作で画面が正しく変わるか | Vitest + Testing Library |
+| E2Eテスト | 本物のブラウザで最初から最後まで動くか | Playwright |
 
-- **クロスブラウザテスト**: Chrome、Firefox、Safari、Edgeでのテスト実行
-- **自動スクリーンショット**: テスト失敗時の画面キャプチャ
-- **ビデオ録画**: テスト実行過程の記録
-- **並列実行**: 複数テストの同時実行
-- **Claude Code統合**: 自然言語でのテスト作成
+速くて原因を見つけやすい順に並んでいます。最初は上の2つから始めます。
 
 ## セットアップ
 
-### 1. Playwright MCPのインストール
+`todo-app` フォルダで実行します。
 
 ```bash
-# Playwrightのインストール
-npm install -D @playwright/test
-
-# ブラウザのインストール
-npx playwright install
-
-# 設定ファイルの生成
-npx playwright init
+npm install -D vitest jsdom @testing-library/react @testing-library/user-event @testing-library/jest-dom
+npm pkg set scripts.test=vitest
 ```
 
-### 2. MCP設定
+`vite.config.ts` を次の内容にします。`defineConfig` の読み込み元が `vitest/config` に変わる点に注意してください。
 
-```json
-// .kiro/settings/mcp.json
-{
-  "mcpServers": {
-    "playwright": {
-      "command": "uvx",
-      "args": ["playwright-mcp-server@latest"],
-      "env": {
-        "FASTMCP_LOG_LEVEL": "ERROR"
-      },
-      "disabled": false,
-      "autoApprove": ["browser_navigate", "browser_click", "browser_type", "browser_snapshot"]
-    }
-  }
-}
-```
-
-### 3. Playwright設定
-
-```typescript
-// playwright.config.ts
-import { defineConfig, devices } from '@playwright/test';
+```ts
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
-  testDir: './tests/e2e',
-  fullyParallel: true,
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
-  
-  reporter: [
-    ['html'],
-    ['json', { outputFile: 'test-results/results.json' }]
-  ],
-  
-  use: {
-    baseURL: 'http://localhost:3000',
-    trace: 'on-first-retry',
-    screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+  plugins: [react()],
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.{ts,tsx}'],
+    setupFiles: './src/test-setup.ts',
   },
-  
-  projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-    },
-    {
-      name: 'firefox',
-      use: { ...devices['Desktop Firefox'] },
-    },
-    {
-      name: 'webkit',
-      use: { ...devices['Desktop Safari'] },
-    },
-  ],
-  
+})
+```
+
+`src/test-setup.ts` を作ります。テストどうしが影響し合わないよう、毎回データを空にします。
+
+```ts
+import '@testing-library/jest-dom/vitest'
+import { cleanup } from '@testing-library/react'
+import { afterEach, beforeEach, vi } from 'vitest'
+
+beforeEach(() => {
+  localStorage.clear()
+})
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+```
+
+## 単体テスト
+
+`src/todo.test.ts` を作ります。
+
+```ts
+import { expect, test } from 'vitest'
+import { filterTodos, type Todo } from './todo'
+
+const todos: Todo[] = [
+  { id: '1', title: '牛乳を買う', completed: false },
+  { id: '2', title: '本を返す', completed: true },
+]
+
+test('すべてのタスクを返す', () => {
+  expect(filterTodos(todos, 'all')).toEqual(todos)
+})
+
+test('未完了のタスクだけを返す', () => {
+  expect(filterTodos(todos, 'active')).toEqual([todos[0]])
+})
+
+test('完了済みのタスクだけを返す', () => {
+  expect(filterTodos(todos, 'completed')).toEqual([todos[1]])
+})
+```
+
+```bash
+npm test -- --run
+```
+
+`--run` を付けると1回で終わります。付けないと、ファイルの変更を待って繰り返し実行します（`q` で終了）。
+
+## 画面のテスト
+
+`src/App.test.tsx` を作ります。利用者が見る文字や役割で要素を探すと、内部の作りを変えても壊れにくくなります。
+
+```tsx
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, test, vi } from 'vitest'
+import App from './App'
+
+async function addTodo(title: string) {
+  await userEvent.type(screen.getByLabelText('新しいタスク'), title)
+  await userEvent.click(screen.getByRole('button', { name: '追加' }))
+}
+
+test('追加したタスクは、開き直しても残る', async () => {
+  const { unmount } = render(<App />)
+  await addTodo('牛乳を買う')
+  unmount()
+
+  render(<App />)
+  expect(screen.getByText('牛乳を買う')).toBeInTheDocument()
+})
+
+test('空白だけのタスクは追加しない', async () => {
+  render(<App />)
+  await addTodo('   ')
+
+  expect(screen.getByRole('alert')).toHaveTextContent('タスクを入力してください')
+  expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
+})
+
+test('タスクを完了にして絞り込める', async () => {
+  render(<App />)
+  await addTodo('牛乳を買う')
+  await userEvent.click(screen.getByRole('checkbox', { name: '牛乳を買う' }))
+
+  await userEvent.click(screen.getByRole('button', { name: '未完了' }))
+  expect(screen.queryByText('牛乳を買う')).not.toBeInTheDocument()
+
+  await userEvent.click(screen.getByRole('button', { name: '完了済み' }))
+  expect(screen.getByText('牛乳を買う')).toBeInTheDocument()
+})
+
+test('タスクを削除できる', async () => {
+  render(<App />)
+  await addTodo('牛乳を買う')
+  await userEvent.click(screen.getByRole('button', { name: '牛乳を買うを削除' }))
+
+  expect(screen.queryByText('牛乳を買う')).not.toBeInTheDocument()
+})
+
+test('保存に失敗したら、入力を残してエラーを表示する', async () => {
+  render(<App />)
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new Error('保存できない')
+  })
+  await addTodo('牛乳を買う')
+
+  expect(screen.getByRole('alert')).toHaveTextContent('保存できませんでした')
+  expect(screen.getByLabelText('新しいタスク')).toHaveValue('牛乳を買う')
+})
+
+test('壊れた保存データを上書きしない', () => {
+  localStorage.setItem('todo-app:todos', '{壊れたデータ')
+  render(<App />)
+
+  expect(screen.getByRole('alert')).toHaveTextContent('読み込めません')
+  expect(localStorage.getItem('todo-app:todos')).toBe('{壊れたデータ')
+})
+```
+
+## Claudeにテストを頼む
+
+手で書いてみたあと、続きを頼みます。
+
+```
+src/todo.ts の loadTodos にテストを追加してください。
+
+- 何も保存されていないときは空の配列を返す
+- 必要な項目が欠けたデータでは例外を投げる
+
+src/todo.ts は変更しないでください。終わったらテストを実行し、結果を見せてください。
+```
+
+### テストが役に立つか確かめる
+
+通るテストが、間違いを見つけられるとは限りません。わざと壊して確かめます。
+
+1. `filterTodos` の `!todo.completed` から `!` を消す
+2. `npm test -- --run` で、テストが**失敗する**ことを確かめる
+3. 元に戻し、もう一度実行して成功することを確かめる
+
+2で失敗しなければ、そのテストは絞り込みを確かめられていません。
+
+### 失敗したとき
+
+```
+npm test -- --run を実行し、失敗したテストの原因を調べてください。
+テストの期待が正しいか、実装が正しいかを先に説明してください。
+テストを消したり、条件を緩めたりして通さないでください。
+```
+
+仕様を変えたときはテストの期待も変わります。どちらを直すかを決めるのは、仕様を知っている人です。
+
+## ブラウザでのテスト
+
+jsdomは本物のブラウザではないため、見た目やページの再読み込みまでは確かめられません。大切な流れを1つか2つ、Playwrightで確かめます。
+
+```bash
+npm init playwright@latest
+```
+
+質問には、TypeScript、テストの場所 `e2e`、ブラウザのインストール「はい」と答えます。GitHub Actionsの設定は、あとで必要になってからで構いません。
+
+作られた `playwright.config.ts` の `use` に接続先を加え、`webServer` を追加します。
+
+```ts
+  // playwright.config.ts の defineConfig({ ... }) の中（抜粋）
+  use: {
+    baseURL: 'http://localhost:5173',
+    trace: 'on-first-retry',
+  },
   webServer: {
-    command: 'npm start',
-    port: 3000,
+    command: 'npm run dev -- --port 5173 --strictPort',
+    url: 'http://localhost:5173',
     reuseExistingServer: !process.env.CI,
   },
-});
 ```
 
-## 基本的なテスト作成
+見本の `e2e/example.spec.ts` は外部のサイトを開くので削除し、`e2e/todo.spec.ts` を作ります。
 
-### Claude Codeでのテスト生成
+```ts
+import { expect, test } from '@playwright/test'
 
-**プロンプト:**
+test('タスクを完了し、再読み込みしても残る', async ({ page }) => {
+  await page.goto('/')
+
+  await page.getByLabel('新しいタスク').fill('牛乳を買う')
+  await page.getByRole('button', { name: '追加' }).click()
+  await page.getByRole('checkbox', { name: '牛乳を買う' }).check()
+
+  await page.reload()
+  await expect(page.getByRole('checkbox', { name: '牛乳を買う' })).toBeChecked()
+})
 ```
-Playwright MCPを使用して、Todoアプリの基本機能をテストするE2Eテストを作成してください。
-
-テスト対象:
-1. タスクの追加
-2. タスクの完了状態切り替え
-3. タスクの削除
-4. フィルタリング機能
-
-アプリのURL: http://localhost:3000
-```
-
-**生成されるテストコード:**
-```typescript
-// tests/e2e/todo-app.spec.ts
-import { test, expect } from '@playwright/test';
-
-test.describe('Todoアプリ', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-  });
-
-  test('タスクの追加', async ({ page }) => {
-    // タスク入力フィールドを確認
-    const input = page.locator('[data-testid="todo-input"]');
-    await expect(input).toBeVisible();
-    
-    // 新しいタスクを追加
-    await input.fill('新しいタスク');
-    await input.press('Enter');
-    
-    // タスクが追加されたことを確認
-    await expect(page.locator('[data-testid="todo-item"]')).toContainText('新しいタスク');
-    
-    // 入力フィールドがクリアされたことを確認
-    await expect(input).toHaveValue('');
-  });
-
-  test('タスクの完了状態切り替え', async ({ page }) => {
-    // テストデータの準備
-    await page.locator('[data-testid="todo-input"]').fill('テストタスク');
-    await page.locator('[data-testid="todo-input"]').press('Enter');
-    
-    // チェックボックスをクリック
-    const checkbox = page.locator('[data-testid="todo-checkbox"]').first();
-    await checkbox.click();
-    
-    // 完了状態になったことを確認
-    await expect(checkbox).toBeChecked();
-    await expect(page.locator('[data-testid="todo-item"]').first()).toHaveClass(/completed/);
-    
-    // 再度クリックして未完了に戻す
-    await checkbox.click();
-    await expect(checkbox).not.toBeChecked();
-    await expect(page.locator('[data-testid="todo-item"]').first()).not.toHaveClass(/completed/);
-  });
-
-  test('タスクの削除', async ({ page }) => {
-    // テストデータの準備
-    await page.locator('[data-testid="todo-input"]').fill('削除テスト');
-    await page.locator('[data-testid="todo-input"]').press('Enter');
-    
-    // 削除ボタンをクリック
-    await page.locator('[data-testid="delete-button"]').first().click();
-    
-    // 確認ダイアログで削除を承認
-    page.on('dialog', dialog => dialog.accept());
-    
-    // タスクが削除されたことを確認
-    await expect(page.locator('[data-testid="todo-item"]')).toHaveCount(0);
-  });
-
-  test('フィルタリング機能', async ({ page }) => {
-    // 複数のタスクを追加
-    await page.locator('[data-testid="todo-input"]').fill('未完了タスク1');
-    await page.locator('[data-testid="todo-input"]').press('Enter');
-    
-    await page.locator('[data-testid="todo-input"]').fill('未完了タスク2');
-    await page.locator('[data-testid="todo-input"]').press('Enter');
-    
-    await page.locator('[data-testid="todo-input"]').fill('完了予定タスク');
-    await page.locator('[data-testid="todo-input"]').press('Enter');
-    
-    // 1つのタスクを完了状態にする
-    await page.locator('[data-testid="todo-checkbox"]').last().click();
-    
-    // 「未完了」フィルターをテスト
-    await page.locator('[data-testid="filter-active"]').click();
-    await expect(page.locator('[data-testid="todo-item"]')).toHaveCount(2);
-    
-    // 「完了済み」フィルターをテスト
-    await page.locator('[data-testid="filter-completed"]').click();
-    await expect(page.locator('[data-testid="todo-item"]')).toHaveCount(1);
-    
-    // 「すべて」フィルターをテスト
-    await page.locator('[data-testid="filter-all"]').click();
-    await expect(page.locator('[data-testid="todo-item"]')).toHaveCount(3);
-  });
-});
-```
-
-## 高度なテスト技法
-
-### 1. ページオブジェクトモデル
-
-**プロンプト:**
-```
-Todoアプリ用のPage Object Modelを作成してください。
-テストの保守性と再利用性を向上させる設計にしてください。
-```
-
-**生成されるコード:**
-```typescript
-// tests/e2e/pages/TodoPage.ts
-import { Page, Locator, expect } from '@playwright/test';
-
-export class TodoPage {
-  readonly page: Page;
-  readonly todoInput: Locator;
-  readonly addButton: Locator;
-  readonly todoItems: Locator;
-  readonly filterAll: Locator;
-  readonly filterActive: Locator;
-  readonly filterCompleted: Locator;
-  readonly clearCompleted: Locator;
-  readonly toggleAll: Locator;
-
-  constructor(page: Page) {
-    this.page = page;
-    this.todoInput = page.locator('[data-testid="todo-input"]');
-    this.addButton = page.locator('[data-testid="add-button"]');
-    this.todoItems = page.locator('[data-testid="todo-item"]');
-    this.filterAll = page.locator('[data-testid="filter-all"]');
-    this.filterActive = page.locator('[data-testid="filter-active"]');
-    this.filterCompleted = page.locator('[data-testid="filter-completed"]');
-    this.clearCompleted = page.locator('[data-testid="clear-completed"]');
-    this.toggleAll = page.locator('[data-testid="toggle-all"]');
-  }
-
-  async goto() {
-    await this.page.goto('/');
-  }
-
-  async addTodo(text: string) {
-    await this.todoInput.fill(text);
-    await this.todoInput.press('Enter');
-  }
-
-  async addMultipleTodos(texts: string[]) {
-    for (const text of texts) {
-      await this.addTodo(text);
-    }
-  }
-
-  async toggleTodo(index: number) {
-    await this.todoItems.nth(index).locator('[data-testid="todo-checkbox"]').click();
-  }
-
-  async deleteTodo(index: number) {
-    await this.todoItems.nth(index).locator('[data-testid="delete-button"]').click();
-  }
-
-  async editTodo(index: number, newText: string) {
-    const todoItem = this.todoItems.nth(index);
-    await todoItem.locator('[data-testid="todo-title"]').dblclick();
-    await todoItem.locator('[data-testid="edit-input"]').fill(newText);
-    await todoItem.locator('[data-testid="edit-input"]').press('Enter');
-  }
-
-  async filterBy(filter: 'all' | 'active' | 'completed') {
-    switch (filter) {
-      case 'all':
-        await this.filterAll.click();
-        break;
-      case 'active':
-        await this.filterActive.click();
-        break;
-      case 'completed':
-        await this.filterCompleted.click();
-        break;
-    }
-  }
-
-  async expectTodoCount(count: number) {
-    await expect(this.todoItems).toHaveCount(count);
-  }
-
-  async expectTodoText(index: number, text: string) {
-    await expect(this.todoItems.nth(index)).toContainText(text);
-  }
-
-  async expectTodoCompleted(index: number, completed: boolean = true) {
-    const checkbox = this.todoItems.nth(index).locator('[data-testid="todo-checkbox"]');
-    if (completed) {
-      await expect(checkbox).toBeChecked();
-    } else {
-      await expect(checkbox).not.toBeChecked();
-    }
-  }
-
-  async expectEmptyState() {
-    await expect(this.page.locator('[data-testid="empty-state"]')).toBeVisible();
-  }
-}
-```
-
-**Page Objectを使用したテスト:**
-```typescript
-// tests/e2e/todo-with-page-object.spec.ts
-import { test } from '@playwright/test';
-import { TodoPage } from './pages/TodoPage';
-
-test.describe('Todoアプリ (Page Object)', () => {
-  let todoPage: TodoPage;
-
-  test.beforeEach(async ({ page }) => {
-    todoPage = new TodoPage(page);
-    await todoPage.goto();
-  });
-
-  test('複数タスクの管理', async () => {
-    // 複数のタスクを追加
-    await todoPage.addMultipleTodos([
-      'タスク1',
-      'タスク2',
-      'タスク3'
-    ]);
-
-    // タスク数を確認
-    await todoPage.expectTodoCount(3);
-
-    // 2番目のタスクを完了
-    await todoPage.toggleTodo(1);
-    await todoPage.expectTodoCompleted(1);
-
-    // アクティブフィルターで未完了のみ表示
-    await todoPage.filterBy('active');
-    await todoPage.expectTodoCount(2);
-
-    // 完了済みフィルターで完了済みのみ表示
-    await todoPage.filterBy('completed');
-    await todoPage.expectTodoCount(1);
-  });
-
-  test('タスクの編集', async () => {
-    await todoPage.addTodo('編集前のタスク');
-    await todoPage.editTodo(0, '編集後のタスク');
-    await todoPage.expectTodoText(0, '編集後のタスク');
-  });
-});
-```
-
-### 2. テストデータの管理
-
-**プロンプト:**
-```
-E2Eテスト用のテストデータ管理システムを作成してください。
-テストの独立性とデータの一貫性を保つ設計にしてください。
-```
-
-**生成されるコード:**
-```typescript
-// tests/e2e/fixtures/test-data.ts
-export interface TestTodo {
-  title: string;
-  completed?: boolean;
-  priority?: 'high' | 'medium' | 'low';
-}
-
-export const testData = {
-  todos: {
-    simple: [
-      { title: 'シンプルなタスク1' },
-      { title: 'シンプルなタスク2' },
-      { title: 'シンプルなタスク3' }
-    ],
-    
-    mixed: [
-      { title: '未完了タスク1', completed: false },
-      { title: '完了済みタスク1', completed: true },
-      { title: '未完了タスク2', completed: false },
-      { title: '完了済みタスク2', completed: true }
-    ],
-    
-    priority: [
-      { title: '高優先度タスク', priority: 'high' },
-      { title: '中優先度タスク', priority: 'medium' },
-      { title: '低優先度タスク', priority: 'low' }
-    ],
-    
-    longText: [
-      { title: 'これは非常に長いタスクタイトルのテストです。長いテキストが適切に表示されることを確認します。' },
-      { title: '特殊文字を含むタスク: !@#$%^&*()_+-=[]{}|;:,.<>?' }
-    ],
-    
-    empty: []
-  },
-  
-  users: {
-    testUser: {
-      name: 'テストユーザー',
-      email: 'test@example.com'
-    }
-  }
-};
-
-// テストデータのセットアップヘルパー
-export class TestDataHelper {
-  constructor(private todoPage: TodoPage) {}
-
-  async setupTodos(todos: TestTodo[]) {
-    for (const todo of todos) {
-      await this.todoPage.addTodo(todo.title);
-      
-      if (todo.completed) {
-        const index = todos.indexOf(todo);
-        await this.todoPage.toggleTodo(index);
-      }
-    }
-  }
-
-  async clearAllTodos() {
-    // ローカルストレージをクリア
-    await this.todoPage.page.evaluate(() => {
-      localStorage.clear();
-    });
-    await this.todoPage.page.reload();
-  }
-}
-```
-
-### 3. 視覚的回帰テスト
-
-**プロンプト:**
-```
-Todoアプリの視覚的回帰テストを作成してください。
-スクリーンショット比較によるUI変更の検出を実装してください。
-```
-
-**生成されるコード:**
-```typescript
-// tests/e2e/visual-regression.spec.ts
-import { test, expect } from '@playwright/test';
-import { TodoPage } from './pages/TodoPage';
-import { testData, TestDataHelper } from './fixtures/test-data';
-
-test.describe('視覚的回帰テスト', () => {
-  let todoPage: TodoPage;
-  let testHelper: TestDataHelper;
-
-  test.beforeEach(async ({ page }) => {
-    todoPage = new TodoPage(page);
-    testHelper = new TestDataHelper(todoPage);
-    await todoPage.goto();
-  });
-
-  test('空の状態のスクリーンショット', async ({ page }) => {
-    await expect(page).toHaveScreenshot('empty-state.png');
-  });
-
-  test('タスクありの状態のスクリーンショット', async ({ page }) => {
-    await testHelper.setupTodos(testData.todos.simple);
-    await expect(page).toHaveScreenshot('with-todos.png');
-  });
-
-  test('混在状態のスクリーンショット', async ({ page }) => {
-    await testHelper.setupTodos(testData.todos.mixed);
-    await expect(page).toHaveScreenshot('mixed-state.png');
-  });
-
-  test('フィルター状態のスクリーンショット', async ({ page }) => {
-    await testHelper.setupTodos(testData.todos.mixed);
-    
-    // アクティブフィルター
-    await todoPage.filterBy('active');
-    await expect(page).toHaveScreenshot('active-filter.png');
-    
-    // 完了済みフィルター
-    await todoPage.filterBy('completed');
-    await expect(page).toHaveScreenshot('completed-filter.png');
-  });
-
-  test('モバイル表示のスクリーンショット', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 667 });
-    await testHelper.setupTodos(testData.todos.simple);
-    await expect(page).toHaveScreenshot('mobile-view.png');
-  });
-});
-```
-
-## テスト実行とデバッグ
-
-### 1. テストの実行
 
 ```bash
-# 全テストの実行
-npx playwright test
-
-# 特定のテストファイルの実行
-npx playwright test todo-app.spec.ts
-
-# 特定のブラウザでの実行
 npx playwright test --project=chromium
-
-# ヘッドモードでの実行（ブラウザを表示）
-npx playwright test --headed
-
-# デバッグモードでの実行
-npx playwright test --debug
-
-# 並列実行の無効化
-npx playwright test --workers=1
+npx playwright test --project=chromium --ui   # 画面で1手ずつ確かめる
+npx playwright show-report                    # 結果を見る
 ```
 
-### 2. Claude Codeでのデバッグ支援
+Playwrightはテストごとに新しいブラウザの状態を使うので、前のテストのタスクは残りません。
 
-**プロンプト:**
-```
-以下のPlaywrightテストが失敗しています。
-エラーメッセージと失敗したテストコードを分析して、
-原因と修正方法を教えてください。
+### 不安定なテストを避ける
 
-エラーメッセージ:
-TimeoutError: Timeout 30000ms exceeded.
-=========================== logs ===========================
-waiting for locator('[data-testid="todo-item"]')
-============================================================
+- `waitForTimeout(3000)` のように決まった時間だけ待たない。`await expect(...)` は条件を満たすまで待ってくれる
+- CSSのクラス名ではなく、`getByRole` や `getByLabel` で探す
+- 確認ダイアログが出る操作では、**クリックする前に** `page.once('dialog', (dialog) => dialog.accept())` を書く
 
-失敗したテストコード:
-[テストコードを貼り付け]
-```
+## Claudeにブラウザを操作させる
 
-**Claude Codeの分析:**
-```
-エラー分析:
+Playwright MCPを使うと、Claudeがブラウザを開いて画面を調べられます。上のテストとは別の道具で、くり返し実行するテストの代わりにはなりません。
 
-原因:
-1. 要素が見つからない（セレクターの問題）
-2. 要素の表示に時間がかかっている
-3. 非同期処理の完了を待っていない
-
-修正方法:
-
-1. セレクターの確認:
-```typescript
-// デバッグ用のスクリーンショットを追加
-await page.screenshot({ path: 'debug-screenshot.png' });
-
-// 要素の存在確認
-const todoItems = page.locator('[data-testid="todo-item"]');
-console.log('Todo items count:', await todoItems.count());
-```
-
-2. 待機条件の改善:
-```typescript
-// ネットワーク待機を追加
-await page.waitForLoadState('networkidle');
-
-// 特定の状態を待機
-await expect(page.locator('[data-testid="todo-item"]')).toBeVisible({ timeout: 10000 });
-```
-
-3. より堅牢な待機:
-```typescript
-// カスタム待機条件
-await page.waitForFunction(() => {
-  const items = document.querySelectorAll('[data-testid="todo-item"]');
-  return items.length > 0;
-});
-```
-```
-
-### 3. テスト結果の解釈
-
-**レポートの確認:**
 ```bash
-# HTMLレポートの生成と表示
-npx playwright show-report
-
-# JSON結果の確認
-cat test-results/results.json | jq '.suites[0].specs[0].tests[0].results[0]'
+claude mcp add playwright -- npx -y @playwright/mcp@latest
 ```
 
-**Claude Codeでの結果分析:**
+Claude Codeを起動し直し、`/mcp` で接続を確かめてから頼みます。
+
 ```
-テスト結果レポートを分析して、以下の情報を教えてください：
-
-1. 失敗したテストの傾向
-2. パフォーマンスの問題
-3. 不安定なテスト（flaky tests）の特定
-4. 改善提案
-
-テスト結果:
-[JSON結果を貼り付け]
+Playwright MCPで http://localhost:5173 を開き、タスクの追加と削除を試してください。
+気付いた問題を報告してください。コードは変更しないでください。
 ```
 
-## 継続的インテグレーション
+ブラウザはClaudeの指示で動きます。ログイン中の業務システムではなく、手元の開発用の画面で使ってください。MCPについては[MCP基礎](13-ecosystem/01-mcp-basics.md)で説明します。
 
-### GitHub Actionsでの自動テスト
+## CIで実行する
 
-**プロンプト:**
-```
-PlaywrightテストをGitHub Actionsで自動実行する
-ワークフローを作成してください。
-
-要件:
-- プルリクエスト時の自動実行
-- 複数ブラウザでのテスト
-- テスト結果のアーティファクト保存
-- 失敗時のスクリーンショット保存
-```
-
-**生成されるワークフロー:**
-```yaml
-# .github/workflows/e2e-tests.yml
-name: E2E Tests
-
-on:
-  push:
-    branches: [ main, develop ]
-  pull_request:
-    branches: [ main ]
-
-jobs:
-  test:
-    timeout-minutes: 60
-    runs-on: ubuntu-latest
-    
-    steps:
-    - uses: actions/checkout@v4
-    
-    - uses: actions/setup-node@v4
-      with:
-        node-version: 18
-        cache: 'npm'
-    
-    - name: Install dependencies
-      run: npm ci
-    
-    - name: Install Playwright Browsers
-      run: npx playwright install --with-deps
-    
-    - name: Build application
-      run: npm run build
-    
-    - name: Run Playwright tests
-      run: npx playwright test
-    
-    - uses: actions/upload-artifact@v4
-      if: always()
-      with:
-        name: playwright-report
-        path: playwright-report/
-        retention-days: 30
-    
-    - uses: actions/upload-artifact@v4
-      if: always()
-      with:
-        name: test-results
-        path: test-results/
-        retention-days: 30
-```
-
-## ベストプラクティス
-
-### 1. テスト設計の原則
-
-- **独立性**: 各テストは他のテストに依存しない
-- **再現性**: 同じ条件で同じ結果が得られる
-- **明確性**: テストの目的と期待結果が明確
-- **保守性**: 変更に対して柔軟に対応できる
-
-### 2. 効率的なテスト作成
-
-**プロンプト:**
-```
-効率的なE2Eテスト作成のためのベストプラクティスを
-具体的なコード例と共に教えてください。
-
-観点:
-- テストの構造化
-- 共通処理の抽象化
-- データ駆動テスト
-- エラーハンドリング
-```
-
-### 3. パフォーマンス最適化
-
-```typescript
-// 並列実行の最適化
-test.describe.configure({ mode: 'parallel' });
-
-// 不要な待機の削除
-test('最適化されたテスト', async ({ page }) => {
-  // ページロードの最適化
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
-  
-  // 効率的なセレクター
-  const todoInput = page.locator('[data-testid="todo-input"]');
-  await todoInput.fill('テスト');
-  
-  // 不要な待機を避ける
-  await expect(page.locator('[data-testid="todo-item"]')).toBeVisible();
-});
-```
+テストが安定したら、GitHubに送るたびに自動で実行できます。設定は[外部ツール連携](02-features/integration-tools.md#cicd連携)を参照してください。このアプリには `type-check` コマンドがないので、その行は消します（`npm run build` が型チェックも行います）。
 
 ## 次のステップ
 
-テスト基礎を理解したら：
-
-1. **[体系的な開発プロセス](06-development-process/README.md)** - テスト駆動開発
-2. **[単体テスト](06-development-process/06-unit-testing.md)** - ユニットテストとの組み合わせ
-3. **[結合テスト](06-development-process/07-integration-testing.md)** - 統合テスト戦略
+1. **[単体テスト](06-development-process/06-unit-testing.md)** - テストする項目の選び方
+2. **[結合テスト](06-development-process/07-integration-testing.md)** - APIやデータベースとの組み合わせ
+3. **[E2Eテスト](06-development-process/08-e2e-testing.md)** - ブラウザテストを増やすとき
 
 ---
 
@@ -723,5 +284,6 @@ test('最適化されたテスト', async ({ page }) => {
 
 **関連ドキュメント:**
 - [簡単なアプリ作成](04-quick-tutorial.md) - テスト対象アプリの作成
-- [デバッグサポート](02-features/debugging-support.md) - テストデバッグ技術
-- [外部ツール連携](02-features/integration-tools.md) - CI/CD統合
+- [デバッグサポート](02-features/debugging-support.md) - エラーの調べ方
+
+**タグ** #初心者 #テスト

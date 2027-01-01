@@ -70,7 +70,7 @@ describe('passwordValidator', () => {
   describe('異常系テスト - 長さ不足', () => {
     test.each([
       ['', '空文字'],
-      ['Pass1!', '7文字'],
+      ['Pass1!', '6文字'],
       ['Abc123!', '7文字（境界値）']
     ])('無効なパスワード（長さ不足）: %s', (password, description) => {
       const result = validatePassword(password);
@@ -107,13 +107,13 @@ describe('passwordValidator', () => {
 
   describe('異常系テスト - 連続文字', () => {
     test.each([
-      ['Passsword123!', '連続する同じ文字（4文字）'],
+      ['Passssword123!', '連続する同じ文字（4文字）'],
       ['Password1111!', '連続する数字（4文字）'],
       ['Pass!!!!word1', '連続する記号（4文字）']
     ])('連続文字エラー: %s', (password, description) => {
       const result = validatePassword(password);
       expect(result.isValid).toBe(false);
-      expect(result.errors).toContain('同じ文字を3文字以上連続して使用できません');
+      expect(result.errors).toContain('同じ文字を4文字以上連続して使用できません');
     });
   });
 
@@ -141,8 +141,9 @@ describe('passwordValidator', () => {
       expect(result.isValid).toBe(true);
     });
 
-    test('最大長テスト（128文字）', () => {
-      const longPassword = 'A'.repeat(60) + 'a'.repeat(60) + '1234567!';
+    test('長いパスワード（128文字）', () => {
+      const longPassword = 'Ab1!'.repeat(32);
+      expect(longPassword).toHaveLength(128);
       const result = validatePassword(longPassword);
       expect(result.isValid).toBe(true);
     });
@@ -250,7 +251,7 @@ export class PasswordValidator {
 
     // 連続文字チェック
     if (this.hasConsecutiveChars(password, 4)) {
-      errors.push('同じ文字を3文字以上連続して使用できません');
+      errors.push('同じ文字を4文字以上連続して使用できません');
     }
 
     // よくあるパスワードチェック
@@ -324,7 +325,7 @@ export const validatePassword = (password: string): PasswordValidationResult => 
 ### 外部依存のモック化
 
 **プロンプト:**
-```
+````
 以下のUserServiceクラスの単体テストを作成してください。
 外部依存（API、データベース）は適切にモック化してください。
 
@@ -358,7 +359,7 @@ export class UserService {
 - 正常系・異常系のテストケース
 - モックの呼び出し検証
 - エラーハンドリングのテスト
-```
+````
 
 **生成されるテストコード:**
 ```typescript
@@ -455,7 +456,7 @@ describe('UserService', () => {
         });
       });
 
-      test('メール送信が失敗してもユーザー作成は成功する', async () => {
+      test('メール送信の失敗は呼び出し元に伝わる（ユーザーは作成済み）', async () => {
         // Arrange
         mockUserRepository.findByEmail.mockResolvedValue(null);
         mockUserRepository.create.mockResolvedValue(mockUser);
@@ -513,15 +514,16 @@ describe('UserService', () => {
         await userService.createUser(mockUserData);
 
         // Assert - 呼び出し順序の検証
-        const mockCalls = [
-          mockLogger.info.mock.calls[0],
-          mockUserRepository.findByEmail.mock.calls[0],
-          mockUserRepository.create.mock.calls[0],
-          mockEmailService.sendWelcomeEmail.mock.calls[0],
-          mockLogger.info.mock.calls[1]
-        ];
+        const order = [
+          mockUserRepository.findByEmail,
+          mockUserRepository.create,
+          mockEmailService.sendWelcomeEmail
+        ].map(mock => {
+          expect(mock).toHaveBeenCalledTimes(1);
+          return mock.mock.invocationCallOrder[0];
+        });
 
-        expect(mockCalls).toHaveLength(5);
+        expect(order).toEqual([...order].sort((a, b) => a - b));
       });
 
       test('メール送信の引数が正しい', async () => {
@@ -614,3 +616,5 @@ module.exports = {
 - [テスト基礎](../05-testing-basics.md) - テスト全般の基礎
 - [デバッグサポート](../02-features/debugging-support.md) - テストデバッグ
 - [コードレビュー](../02-features/code-review.md) - テスト品質の向上
+
+**タグ** #中級者 #テスト

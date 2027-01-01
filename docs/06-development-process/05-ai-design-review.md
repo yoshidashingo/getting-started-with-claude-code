@@ -20,7 +20,7 @@ Claude Codeを活用した設計レビュープロセスについて説明しま
 #### ステップ1: 基本的な設計レビュー
 
 **プロンプト例:**
-```
+````
 以下の設計について、SOLID原則とクリーンアーキテクチャの
 観点からレビューしてください：
 
@@ -91,11 +91,11 @@ export class TaskService {
 2. 依存関係の適切性
 3. エラーハンドリング
 4. 拡張性・保守性
-```
+````
 
-**Claude Codeのレビュー結果:**```
-# 設
-計レビュー結果
+**Claude Codeのレビュー結果:**
+````
+# 設計レビュー結果
 
 ## 🔴 重大な問題
 
@@ -243,12 +243,12 @@ export class TaskValidator {
 
 主要な設計原則に違反しており、保守性と拡張性に問題があります。
 責任の分離とイベント駆動アーキテクチャの導入を強く推奨します。
-```
+````
 
 #### ステップ2: アーキテクチャレベルのレビュー
 
 **プロンプト例:**
-```
+````
 以下のシステムアーキテクチャについて、
 スケーラビリティとパフォーマンスの観点からレビューしてください：
 
@@ -273,14 +273,14 @@ Database (PostgreSQL)
 2. スケーラビリティの課題
 3. パフォーマンス最適化の提案
 4. 可用性の考慮
-```
+````
 
 ### フェーズ2: 設計パターンレビュー
 
 #### ステップ3: デザインパターンの適用評価
 
 **プロンプト例:**
-```
+````
 以下のコードで使用されている設計パターンを評価し、
 より適切なパターンがあれば提案してください：
 
@@ -321,14 +321,14 @@ export class TaskManager {
 2. 実装の品質
 3. 拡張性
 4. 代替パターンの提案
-```
+````
 
 ### フェーズ3: セキュリティレビュー
 
 #### ステップ4: セキュリティ設計の評価
 
 **プロンプト例:**
-```
+````
 以下の認証・認可設計について、
 セキュリティの観点からレビューしてください：
 
@@ -373,7 +373,7 @@ export const requireRole = (roles: string[]) => {
 3. 認可の適切性
 4. 攻撃耐性
 5. 情報漏洩リスク
-```
+````
 
 ## 自動レビューツールの構築
 
@@ -399,45 +399,29 @@ Claude Code用プロンプトテンプレートを作成してください：
 
 ### 2. 継続的レビューの仕組み
 
-**GitHub Actions統合例:**
-```yaml
-name: AI Design Review
+**手元で確認する:**
 
-on:
-  pull_request:
-    paths:
-      - 'src/**/*.ts'
-      - 'src/**/*.tsx'
+プルリクエストを作る前に、Claude Codeで実行します。
 
-jobs:
-  ai-review:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      
-      - name: AI Design Review
-        uses: ./.github/actions/claude-review
-        with:
-          files: ${{ github.event.pull_request.changed_files }}
-          review-type: 'design'
-          
-      - name: Post Review Comments
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const review = require('./ai-review-results.json');
-            
-            for (const comment of review.comments) {
-              await github.rest.pulls.createReviewComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                pull_number: context.issue.number,
-                body: comment.message,
-                path: comment.file,
-                line: comment.line
-              });
-            }
 ```
+/code-review
+```
+
+設計の観点を加えたいときは、普通の文で頼みます。
+
+```
+main との差分を読み、設計上の問題を確認してください。
+問題ごとに、ファイルと行、起こりうる不具合、直し方を示してください。
+根拠を示せない指摘と、好みだけの指摘は省いてください。コードは変更しないでください。
+```
+
+**GitHubで自動化する:**
+
+Anthropicが提供する `anthropics/claude-code-action` を使えます。認証、必要な権限、費用の説明があるので、自作せずに[公式の手順](https://code.claude.com/docs/en/github-actions)に沿って設定してください。
+
+- APIキーなどはGitHubのSecretsに登録する
+- 外部の人が作ったプルリクエストには、指示を装った文章が含まれることがある。権限は読み取りとコメントだけに絞る
+- AIの指摘を、そのままマージの可否にしない
 
 ## 人間レビューとの統合
 
@@ -445,12 +429,12 @@ jobs:
 
 | 項目 | AIレビュー | 人間レビュー |
 |------|------------|--------------|
-| SOLID原則チェック | ✅ 主担当 | 🔄 確認 |
-| パフォーマンス | ✅ 主担当 | 🔄 確認 |
-| セキュリティ | ✅ 主担当 | ✅ 主担当 |
-| ビジネスロジック | 🔄 補助 | ✅ 主担当 |
-| UX/UI設計 | ❌ 対象外 | ✅ 主担当 |
-| 技術選択 | 🔄 補助 | ✅ 主担当 |
+| SOLID原則チェック | 候補を挙げる | 採否を決める |
+| パフォーマンス | 候補を挙げる | 測定して判断する |
+| セキュリティ | 候補を挙げる | 責任を持って確認する |
+| ビジネスロジック | 仕様との食い違いを挙げる | 正しい仕様を決める |
+| UX/UI設計 | 気付いた点を挙げる | 利用者と確かめて決める |
+| 技術選択 | 選択肢を比べる | 決める |
 
 ### 2. ハイブリッドレビュープロセス
 
@@ -550,3 +534,5 @@ AIによる設計レビューを理解したら：
 - [設計原則管理](03-design-principles.md) - レビュー基準の設定
 - [コードレビュー](../02-features/code-review.md) - 実装レベルでのレビュー
 - [外部ツール連携](../02-features/integration-tools.md) - CI/CDでの自動化
+
+**タグ** #中級者 #設計 #レビュー

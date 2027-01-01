@@ -18,7 +18,7 @@
   width: 32px;
   height: 32px;
   border: 3px solid #e2e8f0;
-  border-top: 3px solid #3182ce;
+  border-top: 3px solid #2b6cb0;
   border-radius: 50%;
   animation: spin 1s linear infinite;
   margin-bottom: 16px;
@@ -132,7 +132,7 @@
   font-size: 14px;
   font-weight: 500;
   color: #ffffff;
-  background: #3182ce;
+  background: #2b6cb0;
   border: none;
   border-radius: 8px;
   cursor: pointer;
@@ -144,7 +144,7 @@
 }
 
 .addButton:focus {
-  outline: 2px solid #3182ce;
+  outline: 2px solid #2b6cb0;
   outline-offset: 2px;
 }
 
@@ -165,7 +165,7 @@
 }
 
 .searchQuery {
-  color: #3182ce;
+  color: #2b6cb0;
   background: #ebf8ff;
   padding: 2px 6px;
   border-radius: 4px;
@@ -392,7 +392,7 @@
 }
 
 /* 高コントラストモード対応 */
-@media (prefers-contrast: high) {
+@media (prefers-contrast: more) {
   .emptyState {
     border-width: 3px;
     border-color: #000000;

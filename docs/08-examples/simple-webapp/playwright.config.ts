@@ -50,10 +50,6 @@ export default defineConfig({
     timeout: 120 * 1000,
   },
 
-  /* Global setup and teardown */
-  // globalSetup: './e2e/global-setup.ts',
-  // globalTeardown: './e2e/global-teardown.ts',
-
   /* Test timeout */
   timeout: 30 * 1000,
   expect: {

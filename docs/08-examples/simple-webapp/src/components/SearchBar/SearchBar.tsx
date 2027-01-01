@@ -95,7 +95,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     setQuery('');
     setError(null);
     executeSearch('');
-    
+
     if (onClear) {
       onClear();
     }
@@ -135,7 +135,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     if (!resultStats) return '';
 
     const { total, filtered } = resultStats;
-    
+
     if (query.trim() === '') {
       return `全 ${total} 件`;
     } else {
@@ -154,7 +154,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     <div className={`${styles.searchBar} ${disabled ? styles.disabled : ''}`}>
       <div className={styles.searchContainer}>
         {/* 検索入力フィールド */}
-        <div className={`${styles.inputContainer} ${isFocused ? styles.focused : ''} ${error ? styles.error : ''}`}>
+        <div
+          className={`${styles.inputContainer} ${isFocused ? styles.focused : ''} ${error ? styles.error : ''}`}
+        >
           <button
             type="button"
             className={styles.searchIcon}
@@ -165,7 +167,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           >
             🔍
           </button>
-          
+
           <input
             ref={inputRef}
             type="text"
@@ -201,8 +203,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
         {/* 検索結果統計 */}
         {resultStats && (
-          <div 
-            id="search-results" 
+          <div
+            id="search-results"
             className={styles.resultStats}
             aria-live="polite"
           >
@@ -221,7 +223,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       {/* 検索ヒント */}
       <div className={styles.searchHints}>
         <div className={styles.hint}>
-          💡 ユーザー名やメールアドレスの一部を入力すると、リアルタイムで検索結果が表示されます
+          💡
+          ユーザー名やメールアドレスの一部を入力すると、リアルタイムで検索結果が表示されます
         </div>
         <div className={styles.shortcuts}>
           <span className={styles.shortcut}>

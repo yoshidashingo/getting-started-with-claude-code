@@ -4,7 +4,7 @@ import styles from './ErrorRecovery.module.css';
 /**
  * エラー回復戦略の型定義
  */
-type RecoveryStrategy = 'retry' | 'fallback' | 'reload' | 'redirect';
+type RecoveryStrategy = 'retry' | 'fallback';
 
 /**
  * エラー回復設定
@@ -14,7 +14,6 @@ interface RecoveryConfig {
   maxRetries?: number;
   retryDelay?: number;
   fallbackComponent?: ReactNode;
-  redirectUrl?: string;
   onRecovery?: () => void;
 }
 
@@ -41,7 +40,10 @@ interface ErrorRecoveryProps {
 /**
  * 自動エラー回復機能を持つコンポーネントラッパー
  */
-export class ErrorRecovery extends Component<ErrorRecoveryProps, ErrorRecoveryState> {
+export class ErrorRecovery extends Component<
+  ErrorRecoveryProps,
+  ErrorRecoveryState
+> {
   private recoveryTimeoutId: NodeJS.Timeout | null = null;
 
   constructor(props: ErrorRecoveryProps) {
@@ -62,8 +64,11 @@ export class ErrorRecovery extends Component<ErrorRecoveryProps, ErrorRecoverySt
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
-    console.error(`ErrorRecovery caught error in ${this.props.componentName || 'Unknown'}:`, error);
-    
+    console.error(
+      `ErrorRecovery caught error in ${this.props.componentName || 'Unknown'}:`,
+      error
+    );
+
     if (this.props.onError) {
       this.props.onError(error, errorInfo);
     }
@@ -76,10 +81,16 @@ export class ErrorRecovery extends Component<ErrorRecoveryProps, ErrorRecoverySt
    * エラー回復を試行
    */
   private attemptRecovery = (): void => {
-    const { strategy, maxRetries = 3, retryDelay = 1000 } = this.props.recoveryConfig;
-    
+    const {
+      strategy,
+      maxRetries = 3,
+      retryDelay = 1000,
+    } = this.props.recoveryConfig;
+
     if (this.state.retryCount >= maxRetries) {
-      console.warn(`Max retries (${maxRetries}) reached for ${this.props.componentName}`);
+      console.warn(
+        `Max retries (${maxRetries}) reached for ${this.props.componentName}`
+      );
       return;
     }
 
@@ -89,12 +100,6 @@ export class ErrorRecovery extends Component<ErrorRecoveryProps, ErrorRecoverySt
         break;
       case 'fallback':
         // フォールバックコンポーネントを表示（エラー状態を維持）
-        break;
-      case 'reload':
-        this.scheduleReload(retryDelay);
-        break;
-      case 'redirect':
-        this.scheduleRedirect(retryDelay);
         break;
     }
   };
@@ -106,7 +111,7 @@ export class ErrorRecovery extends Component<ErrorRecoveryProps, ErrorRecoverySt
     this.setState({ isRecovering: true });
 
     this.recoveryTimeoutId = setTimeout(() => {
-      this.setState(prevState => ({
+      this.setState((prevState) => ({
         hasError: false,
         error: null,
         retryCount: prevState.retryCount + 1,
@@ -116,29 +121,6 @@ export class ErrorRecovery extends Component<ErrorRecoveryProps, ErrorRecoverySt
       if (this.props.recoveryConfig.onRecovery) {
         this.props.recoveryConfig.onRecovery();
       }
-    }, delay);
-  };
-
-  /**
-   * ページリロードをスケジュール
-   */
-  private scheduleReload = (delay: number): void => {
-    this.setState({ isRecovering: true });
-
-    this.recoveryTimeoutId = setTimeout(() => {
-      window.location.reload();
-    }, delay);
-  };
-
-  /**
-   * リダイレクトをスケジュール
-   */
-  private scheduleRedirect = (delay: number): void => {
-    const { redirectUrl = '/' } = this.props.recoveryConfig;
-    this.setState({ isRecovering: true });
-
-    this.recoveryTimeoutId = setTimeout(() => {
-      window.location.href = redirectUrl;
     }, delay);
   };
 
@@ -172,9 +154,7 @@ export class ErrorRecovery extends Component<ErrorRecoveryProps, ErrorRecoverySt
         <div className={styles.recoveryContainer}>
           <div className={styles.recoverySpinner} />
           <p className={styles.recoveryMessage}>
-            {strategy === 'retry' && 'コンポーネントを再読み込み中...'}
-            {strategy === 'reload' && 'ページを再読み込み中...'}
-            {strategy === 'redirect' && 'リダイレクト中...'}
+            コンポーネントを再読み込み中...
           </p>
         </div>
       );
@@ -206,12 +186,14 @@ export class ErrorRecovery extends Component<ErrorRecoveryProps, ErrorRecoverySt
           <div className={styles.errorIcon}>⚠️</div>
           <div className={styles.errorContent}>
             <h3 className={styles.errorTitle}>
-              {this.props.componentName || 'コンポーネント'}でエラーが発生しました
+              {this.props.componentName || 'コンポーネント'}
+              でエラーが発生しました
             </h3>
             <p className={styles.errorMessage}>
               {this.state.retryCount > 0 && (
                 <span>
-                  {this.state.retryCount}回自動回復を試行しましたが、問題が解決されませんでした。
+                  {this.state.retryCount}
+                  回自動回復を試行しましたが、問題が解決されませんでした。
                 </span>
               )}
             </p>
@@ -231,7 +213,7 @@ export class ErrorRecovery extends Component<ErrorRecoveryProps, ErrorRecoverySt
                 ページを再読み込み
               </button>
             </div>
-            
+
             {/* 開発環境でのエラー詳細 */}
             {import.meta.env.DEV && this.state.error && (
               <details className={styles.errorDetails}>
@@ -250,48 +232,4 @@ export class ErrorRecovery extends Component<ErrorRecoveryProps, ErrorRecoverySt
 
     return this.props.children;
   }
-}
-
-/**
- * エラー回復機能付きコンポーネントラッパーのHOC
- */
-export function withErrorRecovery<P extends object>(
-  WrappedComponent: React.ComponentType<P>,
-  recoveryConfig: RecoveryConfig,
-  componentName?: string
-) {
-  const WithErrorRecoveryComponent = (props: P) => (
-    <ErrorRecovery
-      recoveryConfig={recoveryConfig}
-      componentName={componentName || WrappedComponent.displayName || WrappedComponent.name}
-    >
-      <WrappedComponent {...props} />
-    </ErrorRecovery>
-  );
-
-  WithErrorRecoveryComponent.displayName = `withErrorRecovery(${
-    componentName || WrappedComponent.displayName || WrappedComponent.name
-  })`;
-
-  return WithErrorRecoveryComponent;
-}
-
-/**
- * エラー回復機能付きコンポーネントラッパーのHook
- */
-export function useErrorRecovery(
-  recoveryConfig: RecoveryConfig,
-  componentName?: string
-) {
-  return React.useCallback(
-    (children: ReactNode) => (
-      <ErrorRecovery
-        recoveryConfig={recoveryConfig}
-        componentName={componentName}
-      >
-        {children}
-      </ErrorRecovery>
-    ),
-    [recoveryConfig, componentName]
-  );
 }

@@ -1,333 +1,94 @@
 # セッション管理
 
-Claude Codeのセッション管理機能を使用することで、作業を中断・再開したり、長期的なプロジェクトで継続性を保つことができます。
+セッションは、プロジェクトのフォルダに結び付いた1つの会話です。Claude Codeは会話を自動で手元に保存するので、終了したあとでも続きから始められます。保存のための操作は必要ありません。
 
-## セッションの基本概念
+> 確認日: 2027年1月1日。Claude Codeは更新が速いため、画面と食い違うときは[公式ドキュメント](https://code.claude.com/docs/en/overview)を優先してください。
 
-### セッションとは
+## 続きから再開する
 
-セッションは、Claude Codeとの対話の開始から終了までの一連のやり取りを指します。セッションには以下の情報が含まれます：
+会話を始めたときと同じフォルダで実行します。
 
-- 会話履歴
-- 読み込まれたファイル
-- プロジェクトコンテキスト
-- 実行されたコマンド
-- 生成・編集されたコード
+| やりたいこと | 操作 |
+|---|---|
+| 直前の会話の続きから始める | `claude --continue` |
+| 一覧から選んで再開する | `claude --resume` |
+| 名前を付けた会話を再開する | `claude --resume 名前` |
+| 起動中に別の会話へ切り替える | `/resume` |
 
-### セッションのライフサイクル
+一覧では上下キーで選び、`Space` で中身を確認し、`Enter` で再開します。
 
-```mermaid
-graph LR
-    A[セッション開始] --> B[対話・作業]
-    B --> C{中断?}
-    C -->|Yes| D[セッション保存]
-    C -->|No| B
-    D --> E[セッション再開]
-    E --> B
-    B --> F[セッション終了]
-```
+## 名前を付ける
 
-## セッションの開始
-
-### 新規セッション
+複数の作業を並行するときは、見分けられる名前を付けます。
 
 ```bash
-claude
-
-# プロジェクトディレクトリを指定して開始
-claude --project /path/to/project
-
-# メモリを指定して開始
-claude --memory ./custom-memory.md
+claude -n login-form
 ```
 
-### セッションIDの確認
+会話の途中なら `/rename login-form` と入力します。
 
-```
-/context session
-```
+## 会話を整理する
 
-出力例：
-```
-Session ID: claude-2024-01-15-14-30-45
-Started: 2024-01-15 14:30:45
-Duration: 45 minutes
-Token usage: 15,234 / 100,000
-```
+会話が長くなると、Claudeが一度に扱える情報量（コンテキスト）を使い切ります。作業の区切りで次の操作を使い分けます。
 
-## セッションの保存と再開
+| 操作 | 使う場面 |
+|---|---|
+| `/context` | 何がコンテキストを使っているか確かめる |
+| `/compact` | 同じ作業を続けたい。これまでの会話を要約して空きを作る |
+| `/clear` | 別の作業に移る。空の会話を始める。前の会話は `/resume` で戻れる |
+| `/branch` | 今の会話を残したまま、別の案を試す |
 
-### 自動保存
+要約すると細部は失われます。残したい決定は、`/compact 認証方式の決定とテスト結果を残して` のように指定するか、ファイルに書いておきます。
 
-Claude Codeは以下のタイミングで自動的にセッション情報を保存します：
+同じ会話を2つのターミナルで同時に再開すると、片方の発言が失われることがあります。分けたいときは `claude --continue --fork-session` を使います。
 
-- 重要な操作の完了後
-- 一定時間（デフォルト5分）ごと
-- 大きなファイルの処理後
-- エラー発生時（リカバリ用）
+## 会話を書き出す
 
-### 手動保存
+`/export memo.txt` で、会話をテキストファイルに保存できます。`/export` だけなら、コピーか保存かを選ぶ画面が開きます。
 
-```
-/save session
-```
+共有する前に、パスワード、APIキー、顧客情報、社内の情報が含まれていないか全文を確認してください。
 
-保存オプション：
-```
-/save session --name "feature-implementation"
-/save session --description "認証機能の実装途中"
-/save session --tags "auth,wip"
-```
+## 保存場所と秘密情報
 
-### セッションの再開
+会話の記録は `~/.claude/projects/` の下に**暗号化されずに**保存されます。Claudeが読んだファイルの内容や、コマンドの出力も残ります。秘密情報を自動で隠す機能は前提にできません。
 
-```bash
-# 最後のセッションを再開
-claude --resume
+- パスワードやAPIキーを会話に貼らない
+- `.env` などを読ませない（[権限の設定](../12-configuration.md)で読み取りを拒否できます）
+- 貼ってしまったキーは無効にして作り直す
 
-# 特定のセッションを再開
-claude --resume session-id
-
-# セッション一覧から選択
-claude --resume --list
-```
-
-再開時の動作：
-1. 前回の会話履歴を復元
-2. ファイルコンテキストを再構築
-3. メモリ設定を再適用
-4. 作業を継続
-
-## セッション管理コマンド
-
-### セッション一覧
-
-```
-/sessions list
-```
-
-出力例：
-```
-Recent Sessions:
-1. 2024-01-15 14:30 - "feature-implementation" [45 min]
-2. 2024-01-15 10:15 - "bug-fix-auth" [30 min]
-3. 2024-01-14 16:00 - "refactoring" [2 hours]
-```
-
-### セッション詳細
-
-```
-/sessions info [session-id]
-```
-
-詳細情報：
-- 会話数
-- 編集されたファイル
-- 使用されたコマンド
-- トークン使用量
-- 主要なトピック
-
-### セッションの削除
-
-```
-/sessions delete [session-id]
-/sessions delete --older-than 30d
-/sessions delete --all
-```
-
-## 高度なセッション管理
-
-### セッションのエクスポート
-
-```
-/sessions export [session-id] --format json
-/sessions export --all --output ./sessions-backup/
-```
-
-エクスポート形式：
-- JSON: プログラマティックな処理用
-- Markdown: 人間が読みやすい形式
-- HTML: ブラウザでの閲覧用
-
-### セッションのインポート
-
-```bash
-claude --import session-backup.json
-```
-
-### セッションの分割
-
-長いセッションを論理的に分割：
-
-```
-/sessions split --at "marker"
-/sessions split --by-topic
-/sessions split --by-date
-```
-
-## ワークフロー統合
-
-### Git連携
-
-```bash
-# Git branchごとにセッションを管理
-claude --resume --git-branch
-
-# コミット時にセッションを保存
-git config --local claude.auto-save true
-```
-
-### プロジェクト別設定
-
-`.claude/config.json`:
-```json
-{
-  "session": {
-    "autoSave": true,
-    "saveInterval": 300,
-    "maxSessions": 50,
-    "gitIntegration": true
-  }
-}
-```
-
-### チーム共有
-
-```bash
-# セッションを共有用にエクスポート
-/sessions share [session-id] --team
-
-# 共有セッションをインポート
-claude --import-shared [share-url]
-```
-
-## ベストプラクティス
-
-### 1. 論理的なセッション区切り
-
-```bash
-# 機能ごとにセッションを分ける
-claude --new-session --name "payment-feature"
-
-# タスク完了時にセッションを終了
-/save session --complete
-/exit
-```
-
-### 2. セッションの命名規則
-
-推奨される命名パターン：
-- `feature-[機能名]-[日付]`
-- `bugfix-[issue番号]-[概要]`
-- `refactor-[対象]-[目的]`
-
-### 3. 定期的なクリーンアップ
-
-```bash
-# 古いセッションを定期的に削除
-claude sessions cleanup --older-than 30d
-
-# 未完了セッションの確認
-claude sessions list --incomplete
-```
-
-## トラブルシューティング
-
-### セッションが再開できない
-
-1. セッションIDを確認
-```bash
-claude sessions list --recent
-```
-
-2. セッションファイルの存在確認
-```bash
-ls ~/.claude/sessions/
-```
-
-3. 破損したセッションの修復
-```bash
-claude sessions repair [session-id]
-```
-
-### メモリ不足
-
-セッションが大きすぎる場合：
-
-```
-/context stats
-/sessions compact [session-id]
-/clear history --keep-recent 100
-```
-
-### 同期の問題
-
-複数デバイスでの作業：
-
-```bash
-# セッションを同期
-claude sessions sync --cloud
-
-# 競合の解決
-claude sessions merge [session-id-1] [session-id-2]
-```
-
-## セキュリティとプライバシー
-
-### セッションデータの保護
-
-- ローカル暗号化（デフォルト有効）
-- 機密情報の自動マスキング
-- セッション有効期限の設定
-
-### プライバシー設定
+記録は既定で30日たつと削除の対象になります。変更するには `~/.claude/settings.json` に日数を書きます。
 
 ```json
 {
-  "privacy": {
-    "maskSecrets": true,
-    "excludePatterns": ["*.env", "*.key"],
-    "sessionExpiry": "30d"
-  }
+  "cleanupPeriodDays": 14
 }
 ```
 
-### セッションの完全削除
+クラウドに同期する仕組みではないので、別のPCで続きから始めることはできません。引き継ぐ内容はファイルに書き、Gitなどで共有します。
 
-```bash
-# 復元不可能な削除
-claude sessions purge [session-id] --confirm
+## 練習
 
-# すべての履歴を削除
-claude sessions purge --all --confirm
-```
+1. 空のフォルダで `claude -n practice` を実行し、「好きな色は青です。覚えたら『はい』とだけ答えて」と入力する
+2. `/exit` で終了する
+3. 同じフォルダで `claude --resume practice` を実行し、「好きな色は？」と尋ねる
+4. `/clear` のあとに同じ質問をする
 
-## パフォーマンス最適化
+3では答えられ、4では会話の内容からは答えられなくなります。
 
-### セッションサイズの管理
+## うまくいかないとき
 
-```
-/sessions optimize [session-id]
-```
+| 症状 | 確認すること |
+|---|---|
+| 一覧に会話が出ない | 会話を始めたフォルダにいるか。一覧で `Ctrl+A` を押すと、ほかのプロジェクトの会話も表示される |
+| 前より話が通じない | `/compact` で細部が消えた可能性がある。必要な条件をもう一度伝える |
+| 古い会話が見つからない | 保存期間を過ぎて削除された可能性がある |
 
-最適化内容：
-- 重複する情報の削除
-- 古い履歴の圧縮
-- 不要なメタデータの削除
-
-### 高速読み込み
-
-```bash
-# キャッシュを使用した高速起動
-claude --resume --fast
-
-# 最小限のコンテキストで開始
-claude --resume --minimal
-```
+詳しくは公式の[Manage sessions](https://code.claude.com/docs/en/sessions)と[保存データの扱い](https://code.claude.com/docs/en/claude-directory)を参照してください。
 
 ---
 
-**関連ドキュメント:**
-- [スラッシュコマンド](slash-commands.md) - セッション管理コマンド
-- [メモリ管理機能](memory-management.md) - セッションとメモリの連携
-- [設定ファイル詳細](../12-configuration.md) - セッション設定のカスタマイズ
+**ナビゲーション:**
+- ⬅️ 前へ: [スラッシュコマンド](slash-commands.md)
+- ➡️ 次へ: [メモリ管理](memory-management.md)
+
+**タグ** #初心者 #セッション

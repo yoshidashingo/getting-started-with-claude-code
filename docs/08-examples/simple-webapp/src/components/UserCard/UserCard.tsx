@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { User, UpdateUserInput } from '../../types/user';
 import { formatDate, highlightText } from '../../utils/storage';
-import { validateUpdateUserInput, getFieldError } from '../../utils/validation';
+import { validateUpdateUserInput } from '../../utils/validation';
 import styles from './UserCard.module.css';
 
 /**
@@ -11,7 +11,10 @@ interface UserCardProps {
   /** 表示するユーザー情報 */
   user: User;
   /** 編集時のコールバック関数 */
-  onEdit: (id: string, input: UpdateUserInput) => Promise<{ success: boolean; errors?: string[] }>;
+  onEdit: (
+    id: string,
+    input: UpdateUserInput
+  ) => Promise<{ success: boolean; errors?: string[] }>;
   /** 削除時のコールバック関数 */
   onDelete: (id: string) => Promise<{ success: boolean; error?: string }>;
   /** 検索クエリ（ハイライト用） */
@@ -82,9 +85,13 @@ export const UserCard: React.FC<UserCardProps> = ({
       setEditErrors([]);
 
       // バリデーション
-      const validationErrors = validateUpdateUserInput(editData, [], user.email);
+      const validationErrors = validateUpdateUserInput(
+        editData,
+        [],
+        user.email
+      );
       if (validationErrors.length > 0) {
-        setEditErrors(validationErrors.map(err => err.message));
+        setEditErrors(validationErrors.map((err) => err.message));
         return;
       }
 
@@ -140,8 +147,8 @@ export const UserCard: React.FC<UserCardProps> = ({
     (field: keyof UpdateUserInput) =>
       (event: React.ChangeEvent<HTMLInputElement>): void => {
         const value = event.target.value;
-        setEditData(prev => ({ ...prev, [field]: value }));
-        
+        setEditData((prev) => ({ ...prev, [field]: value }));
+
         // エラーをクリア
         if (editErrors.length > 0) {
           setEditErrors([]);
@@ -155,7 +162,11 @@ export const UserCard: React.FC<UserCardProps> = ({
     (event: React.KeyboardEvent): void => {
       if (!isEditing) return;
 
-      if (event.key === 'Enter' && !event.shiftKey) {
+      // 日本語入力の変換を確定・取消するキーは編集操作として扱わない。
+      if (event.nativeEvent.isComposing) return;
+
+      // ボタン上のEnterは、そのボタン本来の動作に任せる。
+      if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
         event.preventDefault();
         handleEditSave();
       } else if (event.key === 'Escape') {
@@ -178,7 +189,7 @@ export const UserCard: React.FC<UserCardProps> = ({
   const highlightedEmail = highlightText(user.email, searchQuery);
 
   return (
-    <div 
+    <div
       className={`${styles.card} ${disabled ? styles.disabled : ''} ${isEditing ? styles.editing : ''}`}
       onKeyDown={handleKeyDown}
     >
@@ -189,7 +200,10 @@ export const UserCard: React.FC<UserCardProps> = ({
             // 編集モード
             <div className={styles.editForm}>
               <div className={styles.editField}>
-                <label htmlFor={`edit-name-${user.id}`} className={styles.editLabel}>
+                <label
+                  htmlFor={`edit-name-${user.id}`}
+                  className={styles.editLabel}
+                >
                   ユーザー名
                 </label>
                 <input
@@ -205,7 +219,10 @@ export const UserCard: React.FC<UserCardProps> = ({
                 />
               </div>
               <div className={styles.editField}>
-                <label htmlFor={`edit-email-${user.id}`} className={styles.editLabel}>
+                <label
+                  htmlFor={`edit-email-${user.id}`}
+                  className={styles.editLabel}
+                >
                   メールアドレス
                 </label>
                 <input
@@ -232,41 +249,46 @@ export const UserCard: React.FC<UserCardProps> = ({
             </div>
           ) : (
             // 表示モード
-            <div className={styles.displayInfo} onDoubleClick={handleDoubleClick}>
+            <div
+              className={styles.displayInfo}
+              onDoubleClick={handleDoubleClick}
+            >
               <div className={styles.name}>
-                {highlightedName.highlighted ? (
-                  highlightedName.parts.map((part, index) => (
-                    <span
-                      key={index}
-                      className={part.isHighlight ? styles.highlight : ''}
-                    >
-                      {part.text}
-                    </span>
-                  ))
-                ) : (
-                  user.name
-                )}
+                {highlightedName.highlighted
+                  ? highlightedName.parts.map((part, index) => (
+                      <span
+                        key={index}
+                        className={part.isHighlight ? styles.highlight : ''}
+                      >
+                        {part.text}
+                      </span>
+                    ))
+                  : user.name}
               </div>
               <div className={styles.email}>
-                {highlightedEmail.highlighted ? (
-                  highlightedEmail.parts.map((part, index) => (
-                    <span
-                      key={index}
-                      className={part.isHighlight ? styles.highlight : ''}
-                    >
-                      {part.text}
-                    </span>
-                  ))
-                ) : (
-                  user.email
-                )}
+                {highlightedEmail.highlighted
+                  ? highlightedEmail.parts.map((part, index) => (
+                      <span
+                        key={index}
+                        className={part.isHighlight ? styles.highlight : ''}
+                      >
+                        {part.text}
+                      </span>
+                    ))
+                  : user.email}
               </div>
               <div className={styles.metadata}>
-                <span className={styles.createdAt} title={user.createdAt.toLocaleString()}>
+                <span
+                  className={styles.createdAt}
+                  title={user.createdAt.toLocaleString()}
+                >
                   作成: {formatDate(user.createdAt)}
                 </span>
                 {user.updatedAt.getTime() !== user.createdAt.getTime() && (
-                  <span className={styles.updatedAt} title={user.updatedAt.toLocaleString()}>
+                  <span
+                    className={styles.updatedAt}
+                    title={user.updatedAt.toLocaleString()}
+                  >
                     更新: {formatDate(user.updatedAt)}
                   </span>
                 )}

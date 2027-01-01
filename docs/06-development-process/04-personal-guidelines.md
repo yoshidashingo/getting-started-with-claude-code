@@ -20,11 +20,17 @@
 #### ファイル配置
 ```
 ~/.claude/
-├── personal-guidelines.md    # 個人設計原則
-├── project-templates/        # プロジェクトテンプレート
-├── code-snippets/           # よく使うコードスニペット
-└── learning-notes/          # 学習メモ
+├── CLAUDE.md                 # 全プロジェクトで毎回読み込まれる
+└── personal-guidelines.md    # CLAUDE.md から取り込む詳細
 ```
+
+自動で読み込まれるのは `CLAUDE.md` です。別のファイルに分けたときは、`~/.claude/CLAUDE.md` に次の1行を書いて取り込みます。
+
+```markdown
+@personal-guidelines.md
+```
+
+取り込んだ内容も毎回読み込まれます。コードの断片や学習メモは取り込まず、必要なときに `@` でファイルを指定してください。
 
 #### 基本構造
 ```markdown
@@ -71,7 +77,7 @@
 
 **生成される個人設計原則:**
 
-```markdown
+````markdown
 # 田中太郎の個人設計原則
 
 ## 開発哲学
@@ -424,7 +430,7 @@ const useFormWithValidation = <T extends Record<string, any>>(
 ) => {
   const [values, setValues] = useState<T>(initialValues);
   const [errors, setErrors] = useState<Partial<Record<keyof T, string>>>({});
-  const [touched, setTouched] = useState<Partial<Record<keyof T, boolean>>>({});
+  const [touched, setTouchedFields] = useState<Partial<Record<keyof T, boolean>>>({});
 
   const setValue = useCallback((field: keyof T, value: any) => {
     setValues(prev => ({ ...prev, [field]: value }));
@@ -439,8 +445,8 @@ const useFormWithValidation = <T extends Record<string, any>>(
     }
   }, [values, validationSchema, touched]);
 
-  const setTouched = useCallback((field: keyof T) => {
-    setTouched(prev => ({ ...prev, [field]: true }));
+  const markTouched = useCallback((field: keyof T) => {
+    setTouchedFields(prev => ({ ...prev, [field]: true }));
   }, []);
 
   const validate = useCallback(() => {
@@ -463,7 +469,7 @@ const useFormWithValidation = <T extends Record<string, any>>(
     errors,
     touched,
     setValue,
-    setTouched,
+    markTouched,
     validate,
     isValid: Object.keys(errors).length === 0
   };
@@ -642,6 +648,7 @@ const useUpdateTask = () => {
 - **現状**: 主観的な判断
 - **目標**: 客観的な指標による継続的改善
 - **アクション**: Web Vitals の監視とアラート設定
+````
 
 ## チーム原則との統合
 
@@ -753,3 +760,5 @@ const metrics = {
 - [設計原則管理](03-design-principles.md) - チーム原則との関係
 - [AIと設計](02-design-with-ai.md) - 設計プロセスでの活用
 - [コードレビュー](../02-features/code-review.md) - 原則に基づくレビュー
+
+**タグ** #中級者 #設計 #CLAUDE.md

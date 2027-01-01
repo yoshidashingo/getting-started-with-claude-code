@@ -11,13 +11,13 @@ Claude Codeを使ってReact + TypeScriptで作る、ユーザー管理機能付
 - ✅ ローカルストレージでのデータ永続化
 - ✅ レスポンシブデザイン（モバイル・タブレット・デスクトップ対応）
 - ✅ ダークモード対応
-- ✅ アクセシビリティ対応（WCAG 2.1 AA準拠）
+- ✅ アクセシビリティへの配慮（ラベル、キーボード操作、コントラスト。WCAG適合の監査は受けていません）
 - ✅ エラーハンドリングとローディング状態
 - ✅ パフォーマンス最適化
 
 ### 🛠️ 技術スタック
 - **フロントエンド**: React 18 + TypeScript 5.2+
-- **ビルドツール**: Vite 5.0+
+- **ビルドツール**: Vite 8
 - **スタイリング**: CSS Modules + CSS Variables
 - **状態管理**: React Hooks（useState, useEffect, useCallback, useMemo）
 - **データ永続化**: Browser LocalStorage API
@@ -66,8 +66,8 @@ Claude Codeを使ってReact + TypeScriptで作る、ユーザー管理機能付
 ## 🚀 クイックスタート
 
 ### 前提条件
-- Node.js 16.x以降（18.x推奨）
-- npm または yarn
+- サポート中のLTS版のNode.js（24.15以降の24系、または26系。[リリース一覧](https://nodejs.org/en/about/previous-releases)）
+- npm（Node.jsに付属）
 - モダンなWebブラウザ（Chrome, Firefox, Safari, Edge）
 
 ### インストールと起動
@@ -76,8 +76,8 @@ Claude Codeを使ってReact + TypeScriptで作る、ユーザー管理機能付
 # プロジェクトディレクトリに移動
 cd docs/08-examples/simple-webapp
 
-# 依存関係のインストール
-npm install
+# 依存関係のインストール（package-lock.json のとおりに入れる）
+npm ci
 
 # 開発サーバーの起動
 npm run dev
@@ -101,7 +101,6 @@ npm run preview
 src/
 ├── components/                 # Reactコンポーネント
 │   ├── ErrorBoundary/         # エラーバウンダリ
-│   ├── LoadingSpinner/        # ローディング表示
 │   ├── SearchBar/             # 検索バー
 │   ├── UserCard/              # ユーザーカード
 │   ├── UserForm/              # ユーザーフォーム
@@ -109,19 +108,13 @@ src/
 │   ├── UserStats/             # 統計情報
 │   └── UserManagementApp/     # メインアプリ
 ├── hooks/                     # カスタムフック
-│   ├── useAccessibility.ts    # アクセシビリティ
-│   ├── useLocalStorage.ts     # LocalStorage操作
-│   ├── usePerformance.ts      # パフォーマンス最適化
 │   └── useUsers.ts            # ユーザー管理
 ├── types/                     # TypeScript型定義
 │   └── user.ts                # ユーザー関連の型
 ├── utils/                     # ユーティリティ関数
-│   ├── accessibility.ts       # アクセシビリティ支援
-│   ├── performance.ts         # パフォーマンス最適化
 │   ├── storage.ts             # データ操作
 │   └── validation.ts          # バリデーション
-├── styles/                    # グローバルスタイル
-│   └── globals.css            # ユーティリティクラス
+├── test/                      # テスト共通設定
 ├── App.tsx                    # アプリケーションルート
 ├── App.css                    # アプリケーションスタイル
 ├── index.css                  # グローバルスタイル・CSS変数
@@ -155,8 +148,7 @@ React + TypeScript + Viteでユーザー管理アプリを作成します。
 
 1. LocalStorage操作ユーティリティ
 2. データバリデーション関数
-3. useLocalStorageカスタムフック
-4. useUsersカスタムフック（CRUD操作）
+3. useUsersカスタムフック（CRUD操作）
 
 要件：
 - エラーハンドリング
@@ -254,20 +246,19 @@ const handleDeleteUser = async (id: string) => {
 // 検索クエリの状態管理
 const [searchQuery, setSearchQuery] = useState('');
 
-// デバウンス処理による最適化
-const debouncedQuery = useDebounce(searchQuery, 300);
-
 // フィルタリングされたユーザーリスト
 const filteredUsers = useMemo(() => {
-  return filterUsers(users, debouncedQuery);
-}, [users, debouncedQuery]);
+  return filterUsers(users, searchQuery);
+}, [users, searchQuery]);
 ```
 
 ### アクセシビリティ対応
 
 ```typescript
 // キーボードナビゲーション
-const handleKeyDown = (event: KeyboardEvent) => {
+const handleKeyDown = (event: React.KeyboardEvent) => {
+  // 日本語入力の変換確定では保存しない
+  if (event.nativeEvent.isComposing) return;
   switch (event.key) {
     case 'Enter':
       handleSubmit();
@@ -300,14 +291,12 @@ const handleKeyDown = (event: KeyboardEvent) => {
 - メモ化によるパフォーマンス最適化
 
 ### 3. アクセシビリティ
-- WCAG 2.1準拠の実装
+- WCAG 2.1を目安にした実装
 - キーボードナビゲーション
 - スクリーンリーダー対応
 
 ### 4. パフォーマンス最適化
-- React.memo, useCallback, useMemo
-- デバウンス・スロットル処理
-- 仮想化とレイジーローディング
+- useCallback, useMemo
 
 ## 🚀 機能拡張のアイデア
 
@@ -347,15 +336,13 @@ Property 'id' does not exist on type 'User'
 
 #### 2. LocalStorageエラー
 ```
-Cannot read property 'getItem' of undefined
+Cannot read properties of undefined (reading 'getItem')
 ```
 **解決方法**:
-```typescript
-// ブラウザ環境チェック
-if (typeof Storage !== 'undefined') {
-  localStorage.setItem(key, value);
-}
-```
+LocalStorageはブラウザの機能です。Node.jsで直接実行していないか確認します。保存の失敗（容量不足やブラウザ設定による禁止）は `setItem` が例外を出すので、`try/catch` で受け止めて画面に表示します。
+
+#### 複数タブで開いたとき
+別のタブで変更したあとに保存すると「ほかのタブでデータが変更されました」と表示され、上書きを止めます。ページを再読み込みしてからやり直してください。
 
 #### 3. CSS Modulesが適用されない
 **解決方法**:
@@ -373,7 +360,7 @@ if (typeof Storage !== 'undefined') {
 
 ```typescript
 // 開発環境でのデバッグ情報表示
-if (process.env.NODE_ENV === 'development') {
+if (import.meta.env.DEV) {
   console.log('Debug info:', { users, searchQuery, stats });
 }
 
@@ -386,17 +373,16 @@ console.log(`処理時間: ${end - start}ms`);
 
 ## 📦 デプロイメント
 
+デプロイするとインターネットに公開されます。この例のデータは各ブラウザのLocalStorageに保存され、サーバーには送られません。実在の個人情報は入力しないでください。
+
 ### Vercelでのデプロイ
 
 ```bash
-# Vercel CLIのインストール
-npm i -g vercel
+# 確認用（Preview）にデプロイ
+npx vercel
 
-# プロジェクトのビルド
-npm run build
-
-# Vercelにデプロイ
-vercel --prod
+# 確認できたら本番へ
+npx vercel --prod
 ```
 
 ### Netlifyでのデプロイ
@@ -405,8 +391,8 @@ vercel --prod
 # ビルド
 npm run build
 
-# Netlify CLIでデプロイ
-npx netlify deploy --prod --dir=dist
+# 確認用のURLにデプロイ。問題なければ --prod を付けて本番へ
+npx netlify-cli deploy --dir=dist
 ```
 
 ### GitHub Pagesでのデプロイ
@@ -415,20 +401,18 @@ npx netlify deploy --prod --dir=dist
 # gh-pagesパッケージのインストール
 npm install --save-dev gh-pages
 
-# package.jsonにスクリプト追加
-"scripts": {
-  "deploy": "gh-pages -d dist"
-}
+# リポジトリ名を付けた公開先（https://<ユーザー名>.github.io/<リポジトリ名>/）に合わせてビルド
+npx tsc
+npx vite build --base=/<リポジトリ名>/
 
 # デプロイ実行
-npm run build
-npm run deploy
+npx gh-pages -d dist
 ```
 
 ## 📚 学習リソース
 
 ### 公式ドキュメント
-- [React公式ドキュメント](https://react.dev/) - React 18の最新機能
+- [React公式ドキュメント](https://react.dev/) - Reactの最新ドキュメント
 - [TypeScript公式ドキュメント](https://www.typescriptlang.org/) - 型システムの詳細
 - [Vite公式ドキュメント](https://vitejs.dev/) - 高速ビルドツール
 
@@ -438,7 +422,7 @@ npm run deploy
 - [Web Accessibility Guidelines](https://www.w3.org/WAI/WCAG21/quickref/) - アクセシビリティ
 
 ### コミュニティ
-- [React Community](https://reactcommunity.org/) - Reactコミュニティ
+- [React Community](https://react.dev/community) - Reactコミュニティ
 - [TypeScript Community](https://www.typescriptlang.org/community/) - TypeScriptコミュニティ
 
 ## 🤝 コントリビューション
@@ -452,15 +436,17 @@ npm run deploy
 
 ## 📄 ライセンス
 
-このプロジェクトはMITライセンスの下で公開されています。
+教材リポジトリの[README](../../../README.md)の記載に従います。
 
 ---
 
 **🎉 完成おめでとうございます！**
 
-このサンプルを通じて、Claude Codeを使った効率的なReact開発の基礎を学習できました。次は[REST API開発](../api-development/README.md)でバックエンド開発にチャレンジしてみましょう。
+このサンプルを通じて、Claude Codeを使った効率的なReact開発の基礎を学習できました。次は[変更の独立評価](../../14-spec-driven/06-change-review.md)で、この例を使った検証の演習に進みましょう。
 
 **関連ドキュメント:**
 - [Claude Code基本概念](../../01-basic-concepts.md) - 基礎理解
 - [機能概要](../../02-features/README.md) - 全機能の詳細
 - [テスト基礎](../../05-testing-basics.md) - テスト手法
+
+**タグ** #初心者 #サンプル #React

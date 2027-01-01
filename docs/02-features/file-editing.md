@@ -78,13 +78,18 @@ const TodoItem: React.FC<TodoItemProps> = ({
   const [editText, setEditText] = useState(todo.text);
 
   const handleEdit = () => {
-    if (isEditing && editText.trim() !== todo.text) {
-      onEdit(todo.id, editText.trim());
+    const newText = editText.trim();
+    if (newText && newText !== todo.text) {
+      onEdit(todo.id, newText);
+    } else {
+      setEditText(todo.text);
     }
-    setIsEditing(!isEditing);
+    setIsEditing(false);
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    // 日本語の変換を確定するEnterでは保存しない
+    if (e.nativeEvent.isComposing) return;
     if (e.key === 'Enter') {
       handleEdit();
     } else if (e.key === 'Escape') {
@@ -122,14 +127,17 @@ const TodoItem: React.FC<TodoItemProps> = ({
           value={editText}
           onChange={(e) => setEditText(e.target.value)}
           onBlur={handleEdit}
-          onKeyPress={handleKeyPress}
+          onKeyDown={handleKeyDown}
           className="edit-input"
           autoFocus
         />
       ) : (
         <span 
           className={todo.completed ? 'completed' : ''}
-          onDoubleClick={() => setIsEditing(true)}
+          onDoubleClick={() => {
+            setEditText(todo.text);
+            setIsEditing(true);
+          }}
           title="ダブルクリックで編集"
         >
           {todo.text}
@@ -152,7 +160,7 @@ const TodoItem: React.FC<TodoItemProps> = ({
 
 既存コードのバグを特定し、修正します。
 
-**例: メモリリークの修正**
+**例: 間隔の変更が反映されないタイマーの修正**
 
 **既存コード（問題あり）:**
 ```typescript
@@ -164,9 +172,8 @@ const useTimer = (interval: number) => {
       setCount(prev => prev + 1);
     }, interval);
     
-    // クリーンアップが不完全
     return () => clearInterval(timer);
-  }, []); // 依存配列が不適切
+  }, []); // intervalが変わっても、古い間隔のまま動き続ける
 
   return count;
 };
@@ -174,8 +181,8 @@ const useTimer = (interval: number) => {
 
 **プロンプト:**
 ```
-このuseTimerフックにメモリリークの問題があります。
-問題を特定して修正してください。
+このuseTimerフックは、途中でintervalを変えても間隔が変わりません。
+原因を説明してから修正してください。
 ```
 
 **修正後のコード:**
@@ -188,11 +195,8 @@ const useTimer = (interval: number) => {
       setCount(prev => prev + 1);
     }, interval);
     
-    // 適切なクリーンアップ
-    return () => {
-      clearInterval(timer);
-    };
-  }, [interval]); // 依存配列を修正
+    return () => clearInterval(timer);
+  }, [interval]); // 間隔が変わったら、古いタイマーを止めて作り直す
 
   return count;
 };
@@ -500,3 +504,5 @@ const processData = (data: DataItem[]): string[] => {
 - [コード生成](code-generation.md) - 新規コード作成
 - [チャットインターフェース](chat-interface.md) - 効果的な指示方法
 - [簡単なアプリ作成](../04-quick-tutorial.md) - 実践的なチュートリアル
+
+**タグ** #初心者 #ファイル編集

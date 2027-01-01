@@ -54,7 +54,7 @@ graph TB
 ```
 
 **Claude Code活用例**:
-```markdown
+````markdown
 # ドメインサービス生成プロンプト
 
 以下の要件に基づいてドメインサービスを生成してください：
@@ -84,7 +84,7 @@ graph TB
 export class User {
   constructor(
     private readonly id: UserId,
-    private readonly email: Email,
+    private email: Email,
     private readonly profile: UserProfile
   ) {}
   
@@ -107,7 +107,7 @@ export class UserDomainService {
   }
 }
 ```
-```
+````
 
 #### 2. マイクロサービス分割
 
@@ -198,7 +198,7 @@ const userService = container.resolve(UserService);
 #### クエリ最適化
 
 **Claude Code活用例**:
-```markdown
+````markdown
 # データベースクエリ最適化プロンプト
 
 以下のクエリをパフォーマンス最適化してください：
@@ -225,7 +225,7 @@ const userService = container.resolve(UserService);
 2. 必要なインデックス定義
 3. 実行計画の分析
 4. パフォーマンステスト用クエリ
-```
+````
 
 **生成例**:
 ```sql
@@ -236,7 +236,8 @@ LEFT JOIN profiles p ON u.id = p.user_id
 LEFT JOIN orders o ON u.id = o.user_id
 WHERE u.created_at > '2024-01-01';
 
--- 最適化後
+-- 一覧画面向けに、取得する内容から見直した例
+-- （最適化前と同じ結果にはならない。注文の明細が必要な画面では使えない）
 -- 1. 必要なカラムのみ選択
 -- 2. 適切なインデックス活用
 -- 3. ページネーション対応
@@ -269,6 +270,7 @@ ON orders (user_id);
 **多層キャッシュ設計**:
 ```typescript
 // Claude Code生成例
+// 考え方を示す抜粋。各キャッシュの中身は省略している
 export interface CacheStrategy {
   get<T>(key: string): Promise<T | null>;
   set<T>(key: string, value: T, ttl?: number): Promise<void>;
@@ -284,26 +286,26 @@ export class MultiLayerCache implements CacheStrategy {
   
   async get<T>(key: string): Promise<T | null> {
     // L1キャッシュから取得試行
-    let value = await this.l1Cache.get<T>(key);
+    const value = await this.l1Cache.get<T>(key);
     if (value !== null) {
       return value;
     }
     
     // L2キャッシュから取得試行
-    value = await this.l2Cache.get<T>(key);
-    if (value !== null) {
-      // L1キャッシュに昇格
-      await this.l1Cache.set(key, value, 300); // 5分
-      return value;
+    const l2 = await this.l2Cache.getWithTtl<T>(key); // 値と残り秒数を返す
+    if (l2 !== null) {
+      // L1キャッシュに昇格。元の期限より長く残さない
+      await this.l1Cache.set(key, l2.value, Math.min(300, l2.ttl));
+      return l2.value;
     }
     
     // L3キャッシュから取得試行
-    value = await this.l3Cache.get<T>(key);
-    if (value !== null) {
+    const l3 = await this.l3Cache.getWithTtl<T>(key);
+    if (l3 !== null) {
       // 上位キャッシュに昇格
-      await this.l2Cache.set(key, value, 1800); // 30分
-      await this.l1Cache.set(key, value, 300);  // 5分
-      return value;
+      await this.l2Cache.set(key, l3.value, Math.min(1800, l3.ttl));
+      await this.l1Cache.set(key, l3.value, Math.min(300, l3.ttl));
+      return l3.value;
     }
     
     return null;
@@ -497,18 +499,18 @@ export const userActions = {
   // 楽観的更新
   updateUserOptimistic: (userId: string, updates: Partial<User>) => 
     async (dispatch: Dispatch, getState: () => AppState) => {
-      // 楽観的更新
+      // 失敗したときに戻せるよう、更新前の値を残しておく
+      const originalUser = getState().user.users[userId];
       dispatch(updateUserLocal(userId, updates));
       
       try {
         const result = await userAPI.updateUser(userId, updates);
         dispatch(updateUserSuccess(userId, result));
       } catch (error) {
-        // ロールバック
-        const currentState = getState();
-        const originalUser = currentState.user.users[userId];
+        // ロールバック。同じユーザーを続けて更新できる画面では、
+        // 後の更新まで戻さないよう、リクエストの番号も比べる
         dispatch(updateUserLocal(userId, originalUser));
-        dispatch(updateUserError(error.message));
+        dispatch(updateUserError(error instanceof Error ? error.message : String(error)));
       }
     }
 };
@@ -554,92 +556,36 @@ export const userActions = {
 5. 品質ゲート定義
 ```
 
-**生成例**:
+**生成例**（`eslint.config.js`。ESLint 9以降の書き方）:
 ```javascript
-// .eslintrc.js
-module.exports = {
-  extends: [
-    '@typescript-eslint/recommended',
-    '@typescript-eslint/recommended-requiring-type-checking',
-    'plugin:react/recommended',
-    'plugin:react-hooks/recommended',
-    'plugin:security/recommended'
-  ],
-  
-  rules: {
-    // 複雑度制限
-    'complexity': ['error', { max: 10 }],
-    'max-depth': ['error', 4],
-    'max-lines-per-function': ['error', { max: 50 }],
-    
-    // TypeScript厳格化
-    '@typescript-eslint/no-explicit-any': 'error',
-    '@typescript-eslint/no-unsafe-assignment': 'error',
-    '@typescript-eslint/no-unsafe-call': 'error',
-    
-    // React最適化
-    'react/jsx-key': 'error',
-    'react/no-array-index-key': 'warn',
-    'react-hooks/exhaustive-deps': 'error',
-    
-    // セキュリティ
-    'security/detect-object-injection': 'error',
-    'security/detect-non-literal-regexp': 'error'
-  },
-  
-  overrides: [
-    {
-      files: ['**/*.test.ts', '**/*.test.tsx'],
-      rules: {
-        // テストファイルでは一部ルールを緩和
-        '@typescript-eslint/no-explicit-any': 'off',
-        'max-lines-per-function': 'off'
+import eslint from '@eslint/js';
+import reactHooks from 'eslint-plugin-react-hooks';
+import tseslint from 'typescript-eslint';
+
+export default tseslint.config(
+  { ignores: ['dist', 'coverage'] },
+  eslint.configs.recommended,
+  ...tseslint.configs.recommendedTypeChecked,
+  {
+    files: ['**/*.{ts,tsx}'],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname
       }
+    },
+    plugins: { 'react-hooks': reactHooks },
+    rules: {
+      ...reactHooks.configs.recommended.rules,
+      complexity: ['warn', { max: 10 }]
     }
-  ]
-};
-
-// package.json scripts
-{
-  "scripts": {
-    "lint": "eslint src --ext .ts,.tsx --max-warnings 0",
-    "lint:fix": "eslint src --ext .ts,.tsx --fix",
-    "type-check": "tsc --noEmit",
-    "quality-check": "npm run lint && npm run type-check && npm run test:coverage",
-    "pre-commit": "lint-staged"
   },
-  "lint-staged": {
-    "*.{ts,tsx}": [
-      "eslint --fix",
-      "prettier --write",
-      "git add"
-    ]
-  }
-}
-
-// .github/workflows/quality-check.yml
-name: Quality Check
-
-on: [push, pull_request]
-
-jobs:
-  quality:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
-        with:
-          node-version: '18'
-          cache: 'npm'
-      
-      - run: npm ci
-      - run: npm run quality-check
-      
-      - name: SonarQube Scan
-        uses: sonarqube-quality-gate-action@master
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+  // JavaScriptの設定ファイルには型情報がない
+  { files: ['**/*.js'], ...tseslint.configs.disableTypeChecked }
+);
 ```
+
+既存のコードが多いときは、最初から全部をエラーにせず、新しく書く部分から適用します。コミット前の確認は[チーム開発セットアップ](01-team-setup.md#ステップ5-コミット前に確認する)、CIは[ビルド自動化](../06-development-process/09-build-automation.md#ciを作る)を参照してください。
 
 ### 2. ドキュメント自動生成
 
@@ -969,11 +915,11 @@ describe('User Service Contract', () => {
     it('should return user when user exists', async () => {
       // 契約定義
       await provider.addInteraction({
-        state: 'user with id 123 exists',
-        uponReceiving: 'a request for user 123',
+        state: 'user with id 3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b exists',
+        uponReceiving: 'a request for an existing user',
         withRequest: {
           method: 'GET',
-          path: '/api/v2/users/123',
+          path: '/api/v2/users/3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b',
           headers: {
             'Accept': 'application/json'
           }
@@ -984,7 +930,7 @@ describe('User Service Contract', () => {
             'Content-Type': 'application/json'
           },
           body: {
-            id: '123',
+            id: '3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b',
             email: 'user@example.com',
             status: 'active',
             profile: {
@@ -995,11 +941,11 @@ describe('User Service Contract', () => {
       });
 
       // テスト実行
-      const response = await fetch(`${provider.mockService.baseUrl}/api/v2/users/123`);
+      const response = await fetch(`${provider.mockService.baseUrl}/api/v2/users/3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b`);
       const user = await response.json();
       
       expect(response.status).toBe(200);
-      expect(user.id).toBe('123');
+      expect(user.id).toBe('3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b');
       expect(user.email).toBe('user@example.com');
     });
   });
@@ -1013,7 +959,7 @@ describe('User Service Contract', () => {
 **Claude Code活用例**:
 ```typescript
 // 大規模システム用E2Eテスト
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 export class E2ETestFramework {
   constructor(private page: Page) {}
@@ -1037,6 +983,11 @@ export class E2ETestFramework {
     
     // 成功メッセージの確認
     await expect(this.page.locator('[data-testid="success-message"]')).toBeVisible();
+  }
+  
+  async changeRole(role: string) {
+    await this.page.selectOption('[data-testid="role-select"]', role);
+    await this.page.click('[data-testid="save-button"]');
   }
   
   async verifyUserInList(email: string) {
@@ -1082,8 +1033,7 @@ test.describe('User Management E2E', () => {
     await test.step('Update user role', async () => {
       const userRow = await framework.verifyUserInList('test@example.com');
       await userRow.locator('[data-testid="edit-button"]').click();
-      await framework.page.selectOption('[data-testid="role-select"]', 'admin');
-      await framework.page.click('[data-testid="save-button"]');
+      await framework.changeRole('admin');
     });
     
     await test.step('Verify role update', async () => {
@@ -1243,7 +1193,7 @@ interface PerformanceMetric {
 ```
 
 **生成例**:
-```markdown
+````markdown
 # コード品質改善計画
 
 ## 優先度1: UserService.ts の複雑度削減
@@ -1276,7 +1226,7 @@ interface PerformanceMetric {
      
      // ユーザー作成 (複雑度: 4)
      const user = await this.userRepository.create({
-       ...userData,
+       email: userData.email,
        password: hashedPassword
      });
      
@@ -1296,10 +1246,10 @@ interface PerformanceMetric {
      await this.checkUserExists(userData.email);
      
      const hashedPassword = await this.hashPassword(userData.password);
-     const user = await this.saveUser({ ...userData, password: hashedPassword });
+     const user = await this.saveUser({ email: userData.email, password: hashedPassword });
      
-     // 非同期で通知送信（メイン処理をブロックしない）
-     this.sendWelcomeEmailAsync(user.email);
+     // 送信の完了を待たない。失敗は関数の中で記録する
+     void this.sendWelcomeEmailAsync(user.email);
      
      return user;
    }
@@ -1400,7 +1350,7 @@ interface PerformanceMetric {
 ### Week 4
 - [ ] メトリクス測定
 - [ ] 改善効果の評価
-```
+````
 
 ## まとめ
 
@@ -1422,7 +1372,7 @@ interface PerformanceMetric {
 2. **段階的最適化**: 小さな改善の積み重ね
 3. **学習文化**: チーム全体でのスキル向上
 
-これらの手法を組み合わせることで、大規模プロジェクトでも効率的で保守性の高い開発を実現できます。
+すべてを取り入れる必要はありません。今困っている問題を1つ選び、効果を測れる形で試してください。
 
 ---
 
@@ -1430,3 +1380,5 @@ interface PerformanceMetric {
 - [共有コンテキスト管理](03-shared-context.md) - チーム知識の共有システム
 - [チーム開発セットアップ](01-team-setup.md) - 基本的な環境構築
 - [体系的な開発プロセス](../06-development-process/README.md) - 開発プロセスの詳細
+
+**タグ** #上級者 #設計 #チーム開発

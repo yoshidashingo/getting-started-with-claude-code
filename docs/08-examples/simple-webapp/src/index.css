@@ -2,30 +2,30 @@
 
 :root {
   /* カラーパレット */
-  --color-primary: #3182ce;
+  --color-primary: #2b6cb0;
   --color-primary-dark: #2c5aa0;
   --color-primary-light: #63b3ed;
-  
+
   --color-secondary: #718096;
   --color-secondary-dark: #4a5568;
   --color-secondary-light: #a0aec0;
-  
+
   --color-success: #38a169;
   --color-success-dark: #2f855a;
   --color-success-light: #68d391;
-  
+
   --color-warning: #dd6b20;
   --color-warning-dark: #c05621;
   --color-warning-light: #ed8936;
-  
+
   --color-error: #e53e3e;
   --color-error-dark: #c53030;
   --color-error-light: #f56565;
-  
-  --color-info: #3182ce;
+
+  --color-info: #2b6cb0;
   --color-info-dark: #2c5aa0;
   --color-info-light: #63b3ed;
-  
+
   /* グレースケール */
   --color-gray-50: #f7fafc;
   --color-gray-100: #edf2f7;
@@ -37,71 +37,71 @@
   --color-gray-700: #2d3748;
   --color-gray-800: #1a202c;
   --color-gray-900: #171923;
-  
+
   /* 背景色 */
   --color-bg-primary: #ffffff;
   --color-bg-secondary: #f7fafc;
   --color-bg-tertiary: #edf2f7;
-  
+
   /* テキスト色 */
   --color-text-primary: #1a202c;
   --color-text-secondary: #4a5568;
   --color-text-tertiary: #718096;
   --color-text-inverse: #ffffff;
-  
+
   /* ボーダー色 */
   --color-border-primary: #e2e8f0;
   --color-border-secondary: #cbd5e0;
-  --color-border-focus: #3182ce;
-  
+  --color-border-focus: #2b6cb0;
+
   /* シャドウ */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.07);
   --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
   --shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.1);
-  
+
   /* スペーシング */
-  --spacing-xs: 0.25rem;   /* 4px */
-  --spacing-sm: 0.5rem;    /* 8px */
-  --spacing-md: 1rem;      /* 16px */
-  --spacing-lg: 1.5rem;    /* 24px */
-  --spacing-xl: 2rem;      /* 32px */
-  --spacing-2xl: 3rem;     /* 48px */
-  --spacing-3xl: 4rem;     /* 64px */
-  
+  --spacing-xs: 0.25rem; /* 4px */
+  --spacing-sm: 0.5rem; /* 8px */
+  --spacing-md: 1rem; /* 16px */
+  --spacing-lg: 1.5rem; /* 24px */
+  --spacing-xl: 2rem; /* 32px */
+  --spacing-2xl: 3rem; /* 48px */
+  --spacing-3xl: 4rem; /* 64px */
+
   /* フォントサイズ */
-  --font-size-xs: 0.75rem;    /* 12px */
-  --font-size-sm: 0.875rem;   /* 14px */
-  --font-size-base: 1rem;     /* 16px */
-  --font-size-lg: 1.125rem;   /* 18px */
-  --font-size-xl: 1.25rem;    /* 20px */
-  --font-size-2xl: 1.5rem;    /* 24px */
-  --font-size-3xl: 1.875rem;  /* 30px */
-  --font-size-4xl: 2.25rem;   /* 36px */
-  
+  --font-size-xs: 0.75rem; /* 12px */
+  --font-size-sm: 0.875rem; /* 14px */
+  --font-size-base: 1rem; /* 16px */
+  --font-size-lg: 1.125rem; /* 18px */
+  --font-size-xl: 1.25rem; /* 20px */
+  --font-size-2xl: 1.5rem; /* 24px */
+  --font-size-3xl: 1.875rem; /* 30px */
+  --font-size-4xl: 2.25rem; /* 36px */
+
   /* フォントウェイト */
   --font-weight-normal: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
-  
+
   /* 行間 */
   --line-height-tight: 1.25;
   --line-height-normal: 1.5;
   --line-height-relaxed: 1.75;
-  
+
   /* ボーダー半径 */
-  --border-radius-sm: 0.25rem;  /* 4px */
-  --border-radius-md: 0.5rem;   /* 8px */
-  --border-radius-lg: 0.75rem;  /* 12px */
-  --border-radius-xl: 1rem;     /* 16px */
+  --border-radius-sm: 0.25rem; /* 4px */
+  --border-radius-md: 0.5rem; /* 8px */
+  --border-radius-lg: 0.75rem; /* 12px */
+  --border-radius-xl: 1rem; /* 16px */
   --border-radius-full: 9999px;
-  
+
   /* トランジション */
   --transition-fast: 0.15s ease-in-out;
   --transition-normal: 0.2s ease-in-out;
   --transition-slow: 0.3s ease-in-out;
-  
+
   /* Z-index */
   --z-index-dropdown: 1000;
   --z-index-sticky: 1020;
@@ -118,18 +118,18 @@
     --color-bg-primary: #1a202c;
     --color-bg-secondary: #2d3748;
     --color-bg-tertiary: #4a5568;
-    
+
     /* テキスト色（ダークモード） */
     --color-text-primary: #f7fafc;
     --color-text-secondary: #e2e8f0;
     --color-text-tertiary: #a0aec0;
     --color-text-inverse: #1a202c;
-    
+
     /* ボーダー色（ダークモード） */
     --color-border-primary: #4a5568;
     --color-border-secondary: #718096;
     --color-border-focus: #63b3ed;
-    
+
     /* プライマリカラー（ダークモード調整） */
     --color-primary: #63b3ed;
     --color-primary-dark: #3182ce;
@@ -139,9 +139,9 @@
 
 /* ベースフォント設定 */
 html {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu',
+    'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
   font-size: 16px;
   line-height: var(--line-height-normal);
   color: var(--color-text-primary);
@@ -160,19 +160,36 @@ body {
 }
 
 /* 見出しのデフォルトスタイル */
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   margin: 0;
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-tight);
   color: var(--color-text-primary);
 }
 
-h1 { font-size: var(--font-size-3xl); }
-h2 { font-size: var(--font-size-2xl); }
-h3 { font-size: var(--font-size-xl); }
-h4 { font-size: var(--font-size-lg); }
-h5 { font-size: var(--font-size-base); }
-h6 { font-size: var(--font-size-sm); }
+h1 {
+  font-size: var(--font-size-3xl);
+}
+h2 {
+  font-size: var(--font-size-2xl);
+}
+h3 {
+  font-size: var(--font-size-xl);
+}
+h4 {
+  font-size: var(--font-size-lg);
+}
+h5 {
+  font-size: var(--font-size-base);
+}
+h6 {
+  font-size: var(--font-size-sm);
+}
 
 /* 段落のデフォルトスタイル */
 p {
@@ -182,7 +199,8 @@ p {
 }
 
 /* リストのデフォルトスタイル */
-ul, ol {
+ul,
+ol {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -225,7 +243,9 @@ button:disabled {
 }
 
 /* フォーム要素のデフォルトスタイル */
-input, textarea, select {
+input,
+textarea,
+select {
   font-family: inherit;
   font-size: inherit;
   line-height: inherit;
@@ -235,16 +255,22 @@ input, textarea, select {
   border-radius: var(--border-radius-md);
   background-color: var(--color-bg-primary);
   color: var(--color-text-primary);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
-input:focus, textarea:focus, select:focus {
+input:focus,
+textarea:focus,
+select:focus {
   outline: none;
   border-color: var(--color-border-focus);
   box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.1);
 }
 
-input:disabled, textarea:disabled, select:disabled {
+input:disabled,
+textarea:disabled,
+select:disabled {
   background-color: var(--color-bg-secondary);
   color: var(--color-text-tertiary);
   cursor: not-allowed;
@@ -263,7 +289,8 @@ table {
   width: 100%;
 }
 
-th, td {
+th,
+td {
   text-align: left;
   padding: var(--spacing-sm) var(--spacing-md);
   border-bottom: 1px solid var(--color-border-primary);
@@ -276,7 +303,8 @@ th {
 }
 
 /* コードのデフォルトスタイル */
-code, pre {
+code,
+pre {
   font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
   font-size: 0.875em;
 }
@@ -364,7 +392,7 @@ hr {
 }
 
 /* 高コントラストモード対応 */
-@media (prefers-contrast: high) {
+@media (prefers-contrast: more) {
   :root {
     --color-border-focus: #000080;
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);

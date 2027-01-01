@@ -67,7 +67,7 @@ CLAUDE.mdは、Claude Codeがプロジェクトのコンテキストと設計原
 
 **生成されるCLAUDE.md:**
 
-```markdown
+````markdown
 # 社内タスク管理システム
 
 ## プロジェクト概要
@@ -165,7 +165,7 @@ CLAUDE.mdは、Claude Codeがプロジェクトのコンテキストと設計原
 - **例**: `GET /api/v1/tasks/123/comments`
 
 #### 3.2 一貫したレスポンス形式
-```json
+```jsonc
 {
   "data": {},           // 成功時のデータ
   "error": {},          // エラー時の詳細
@@ -294,7 +294,7 @@ Strict-Transport-Security: max-age=31536000
 - **通信**: Axios + React Query
 
 ### バックエンド
-- **ランタイム**: Node.js 18
+- **ランタイム**: Node.js（現行LTS）
 - **フレームワーク**: Express.js
 - **ORM**: Prisma
 - **認証**: Passport.js
@@ -359,14 +359,14 @@ Closes #123
 
 ### セキュリティ
 - [OWASP Top 10](https://owasp.org/www-project-top-ten/)
-- [Node.js Security Best Practices](https://nodejs.org/en/docs/guides/security/)
+- [Node.js Security Best Practices](https://nodejs.org/en/learn/getting-started/security-best-practices)
 
 ---
 
 **最終更新**: 2024-01-15  
 **承認者**: プロジェクトマネージャー、テックリード  
 **次回レビュー**: 2024-02-15
-```
+````
 
 ## CLAUDE.mdの活用方法
 
@@ -385,7 +385,7 @@ CLAUDE.mdの設計原則に従って、
 ```
 
 **Claude Codeの応答例:**
-```
+````
 CLAUDE.mdの設計原則に基づいて、タスク作成APIを実装します。
 
 ## 実装内容
@@ -461,19 +461,23 @@ import { Request, Response, NextFunction } from 'express';
 import { TaskService } from '../services/TaskService';
 import { CreateTaskRequest } from '../types/requests';
 import { ApiResponse } from '../types/responses';
+import { Task } from '../types/models';
 
 export class TaskController {
-  static async createTask(
+  constructor(private readonly taskService: TaskService) {}
+
+  // ルーターに渡しても this が失われないよう、アロー関数で定義する
+  createTask = async (
     req: Request<{}, ApiResponse<Task>, CreateTaskRequest>,
     res: Response<ApiResponse<Task>>,
     next: NextFunction
-  ): Promise<void> {
+  ): Promise<void> => {
     try {
       const userId = req.user!.id; // 認証ミドルウェアで設定
       const taskData = req.body;
       
       // ビジネスロジックはサービス層に委譲
-      const task = await TaskService.createTask({
+      const task = await this.taskService.createTask({
         ...taskData,
         createdBy: userId
       });
@@ -488,7 +492,7 @@ export class TaskController {
     } catch (error) {
       next(error); // エラーハンドリングミドルウェアに委譲
     }
-  }
+  };
 }
 ```
 
@@ -642,7 +646,7 @@ export const errorHandler = (
 - 適切な入力検証
 - セキュリティ考慮事項
 - 一貫したエラーハンドリング
-```
+````
 
 ### 2. チーム開発での活用
 
@@ -755,3 +759,5 @@ CLAUDE.mdの設計原則を更新してください：
 - [AIと設計](02-design-with-ai.md) - 設計プロセスの詳細
 - [プロジェクトコンテキスト](../02-features/project-context.md) - 大規模プロジェクトでの活用
 - [チーム開発セットアップ](../07-team-development/01-team-setup.md) - チーム環境での設定
+
+**タグ** #中級者 #設計 #CLAUDE.md

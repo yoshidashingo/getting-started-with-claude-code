@@ -5,8 +5,9 @@ import * as storageUtils from '@/utils/storage';
 
 // モック
 vi.mock('@/utils/storage', async (importOriginal) => ({
-  ...await importOriginal<typeof storageUtils>(),
+  ...(await importOriginal<typeof storageUtils>()),
   loadUsersFromStorage: vi.fn(),
+  readStoredUsers: vi.fn(() => null),
   saveUsersToStorage: vi.fn(),
   generateId: vi.fn(),
   filterUsers: vi.fn(),
@@ -17,13 +18,13 @@ const mockStorageUtils = vi.mocked(storageUtils);
 describe('useUsers', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    
+
     // デフォルトのモック実装
     mockStorageUtils.loadUsersFromStorage.mockReturnValue([]);
     mockStorageUtils.saveUsersToStorage.mockImplementation(() => {});
     mockStorageUtils.generateId.mockReturnValue('mock-id');
-    mockStorageUtils.filterUsers.mockImplementation((users, query) => 
-      query ? users.filter(u => u.name.includes(query)) : users
+    mockStorageUtils.filterUsers.mockImplementation((users, query) =>
+      query ? users.filter((u) => u.name.includes(query)) : users
     );
   });
 
@@ -44,7 +45,7 @@ describe('useUsers', () => {
         name: 'John Doe',
         email: 'john@example.com',
       });
-      
+
       expect(response.success).toBe(true);
     });
 
@@ -61,7 +62,7 @@ describe('useUsers', () => {
         name: '',
         email: 'invalid-email',
       });
-      
+
       expect(response.success).toBe(false);
       expect(response.errors).toBeDefined();
     });
@@ -85,7 +86,7 @@ describe('useUsers', () => {
       const response = await result.current.updateUser('user-1', {
         name: 'John Smith',
       });
-      
+
       expect(response.success).toBe(true);
     });
 
@@ -100,7 +101,7 @@ describe('useUsers', () => {
       const response = await result.current.updateUser('non-existent', {
         name: 'New Name',
       });
-      
+
       expect(response.success).toBe(false);
       expect(response.errors).toContain('ユーザーが見つかりません');
     });
@@ -121,7 +122,7 @@ describe('useUsers', () => {
 
     await act(async () => {
       const response = await result.current.deleteUser('user-1');
-      
+
       expect(response.success).toBe(true);
     });
 
@@ -134,7 +135,7 @@ describe('useUsers', () => {
 
     await act(async () => {
       const response = await result.current.deleteUser('non-existent');
-      
+
       expect(response.success).toBe(false);
       expect(response.error).toBe('ユーザーが見つかりません');
     });
@@ -231,7 +232,7 @@ describe('useUsers', () => {
         name: 'John Doe',
         email: 'john@example.com',
       });
-      
+
       expect(response.success).toBe(false);
       expect(response.errors).toContain('ユーザーの追加に失敗しました');
     });
@@ -240,10 +241,16 @@ describe('useUsers', () => {
 
   it('keeps the original user when an edit cannot be saved', async () => {
     const original = {
-      id: '1', name: 'John', email: 'john@example.com', createdAt: new Date(), updatedAt: new Date(),
+      id: '1',
+      name: 'John',
+      email: 'john@example.com',
+      createdAt: new Date(),
+      updatedAt: new Date(),
     };
     mockStorageUtils.loadUsersFromStorage.mockReturnValue([original]);
-    mockStorageUtils.saveUsersToStorage.mockImplementationOnce(() => { throw new Error('Quota'); });
+    mockStorageUtils.saveUsersToStorage.mockImplementationOnce(() => {
+      throw new Error('Quota');
+    });
     const { result } = renderHook(() => useUsers());
     await act(async () => {
       const response = await result.current.updateUser('1', { name: 'Jane' });
@@ -255,14 +262,17 @@ describe('useUsers', () => {
   });
 
   it('blocks writes after a read failure', async () => {
-    mockStorageUtils.loadUsersFromStorage.mockImplementation(onError => {
+    mockStorageUtils.loadUsersFromStorage.mockImplementation((onError) => {
       onError?.();
       return [];
     });
     const { result } = renderHook(() => useUsers());
     expect(result.current.error).toContain('読み込めません');
     await act(async () => {
-      expect((await result.current.addUser({ name: 'A', email: 'a@example.com' })).success).toBe(false);
+      expect(
+        (await result.current.addUser({ name: 'A', email: 'a@example.com' }))
+          .success
+      ).toBe(false);
       await result.current.clearAllUsers();
     });
     expect(mockStorageUtils.saveUsersToStorage).not.toHaveBeenCalled();
@@ -272,10 +282,13 @@ describe('useUsers', () => {
   it('preserves two additions before the next render', async () => {
     const { result } = renderHook(() => useUsers());
     await act(async () => {
-      await Promise.all(['a', 'b'].map(name =>
-        result.current.addUser({ name, email: name + '@example.com' })));
+      await Promise.all(
+        ['a', 'b'].map((name) =>
+          result.current.addUser({ name, email: name + '@example.com' })
+        )
+      );
     });
-    expect(result.current.users.map(user => user.name)).toEqual(['a', 'b']);
+    expect(result.current.users.map((user) => user.name)).toEqual(['a', 'b']);
   });
 
   it('should update stats when users change', () => {
@@ -326,7 +339,7 @@ describe('useUsers', () => {
     ];
 
     mockStorageUtils.loadUsersFromStorage.mockReturnValue(users);
-    mockStorageUtils.filterUsers.mockImplementation((users, query) => 
+    mockStorageUtils.filterUsers.mockImplementation((users, query) =>
       query === 'John' ? [users[0]] : users
     );
 

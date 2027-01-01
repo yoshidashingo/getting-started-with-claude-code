@@ -180,7 +180,7 @@ API仕様:
 ### Supertest を使用したAPI結合テスト
 
 **プロンプト例:**
-```
+````
 以下のExpress.jsアプリケーションの結合テストを
 Supertestを使用して作成してください：
 
@@ -220,6 +220,22 @@ router.get('/', async (req, res) => {
   res.json(tasks);
 });
 
+// 存在しないときは404、自分のタスクでないときは403を返す
+router.put('/:id', async (req, res) => {
+  const task = await taskService.findTask(req.params.id);
+  if (!task) return res.status(404).json({ error: 'not found' });
+  if (task.userId !== req.user.id) return res.status(403).json({ error: 'forbidden' });
+  res.json(await taskService.updateTask(task.id, req.body));
+});
+
+router.delete('/:id', async (req, res) => {
+  const task = await taskService.findTask(req.params.id);
+  if (!task) return res.status(404).json({ error: 'not found' });
+  if (task.userId !== req.user.id) return res.status(403).json({ error: 'forbidden' });
+  await taskService.deleteTask(task.id);
+  res.status(204).end();
+});
+
 export { router as taskRouter };
 ```
 
@@ -228,14 +244,44 @@ export { router as taskRouter };
 - CRUD操作
 - エラーハンドリング
 - データベース連携
+````
+
+**先に用意するもの:**
+
+次のテストは、このままでは動きません。プロジェクトに合わせて、以下を先に作ります。
+
+- テスト専用のデータベース。終わったら捨ててよいもの
+- `helpers/database.ts` と `helpers/auth.ts` の関数（テストの先頭で読み込んでいるもの）
+- ルーターが使う `TaskService` と認証のミドルウェア
+
+テストはデータを消します。接続先を間違えると本物のデータが消えるので、初期化の前に必ず確かめます。
+
+```typescript
+// integration/helpers/database.ts の先頭
+export function assertTestDatabase(): void {
+  const url = new URL(process.env.DATABASE_URL ?? '');
+  const isLocal = ['localhost', '127.0.0.1'].includes(url.hostname);
+  if (!isLocal || !url.pathname.endsWith('_test')) {
+    throw new Error('テスト専用のデータベースではないため中止しました');
+  }
+}
 ```
+
+`setupTestDatabase`、`cleanupTasks`、`cleanupTestDatabase` は、最初にこの関数を呼びます。
 
 **生成されるテストコード:**
 ```typescript
 // integration/tasks.test.ts
 import request from 'supertest';
 import { app } from '../src/app';
-import { setupTestDatabase, cleanupTestDatabase } from './helpers/database';
+import {
+  setupTestDatabase,
+  cleanupTestDatabase,
+  cleanupTasks,
+  createTestTask,
+  createTestTasks,
+  getTaskFromDatabase
+} from './helpers/database';
 import { createTestUser, generateAuthToken } from './helpers/auth';
 
 describe('Tasks API Integration Tests', () => {
@@ -266,7 +312,7 @@ describe('Tasks API Integration Tests', () => {
       const taskData = {
         title: 'Test Task',
         description: 'Test Description',
-        dueDate: '2024-12-31T23:59:59Z'
+        dueDate: '2099-12-31T23:59:59Z'
       };
 
       const response = await request(app)
@@ -330,11 +376,9 @@ describe('Tasks API Integration Tests', () => {
         .set('Authorization', `Bearer ${authToken}`)
         .expect(200);
 
-      expect(response.body).toHaveLength(2);
-      expect(response.body[0]).toMatchObject({
-        title: 'Task 1',
-        userId: testUserId
-      });
+      // 並び順が仕様にないので、順番に頼らず比べる
+      expect(response.body.map((task: { title: string }) => task.title).sort())
+        .toEqual(['Task 1', 'Task 2']);
     });
 
     test('他のユーザーのタスクは取得できない', async () => {
@@ -444,3 +488,5 @@ describe('Tasks API Integration Tests', () => {
 - [単体テスト](06-unit-testing.md) - 単体テストとの組み合わせ
 - [デバッグサポート](../02-features/debugging-support.md) - 結合テストのデバッグ
 - [統合ツール](../02-features/integration-tools.md) - 外部システム連携
+
+**タグ** #中級者 #テスト

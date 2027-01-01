@@ -48,7 +48,7 @@ error TS1005: ',' expected.
 ```
 
 **Claude Codeの分析:**
-```
+````
 エラー分析:
 - エラーの種類: 構文エラー（カンマ不足）
 - 発生箇所: 配列の2番目の要素の後
@@ -70,7 +70,7 @@ const users: User[] = [
 - ESLintやPrettierを使用して自動フォーマット
 - エディタの構文ハイライト機能を活用
 - 配列やオブジェクトの最後の要素にもカンマを付ける習慣
-```
+````
 
 ### 2. 型エラー（Type Errors）
 
@@ -98,7 +98,7 @@ error TS2365: Operator '+' cannot be applied to types 'string' and 'number'.
 ```
 
 **Claude Codeの分析:**
-```
+````
 エラー分析:
 - エラーの種類: 型の不整合
 - 問題: 初期値が文字列"0"なのに、numberを加算しようとしている
@@ -126,7 +126,7 @@ const calculateTotal = (products: Product[]): string => {
   return total.toString();
 };
 ```
-```
+````
 
 ### 3. ランタイムエラー（Runtime Errors）
 
@@ -142,11 +142,11 @@ const getUserName = (userId: string) => {
 
 **エラーメッセージ:**
 ```
-TypeError: Cannot read property 'name' of undefined
+TypeError: Cannot read properties of undefined (reading 'name')
 ```
 
 **Claude Codeの分析:**
-```
+````
 エラー分析:
 - エラーの種類: Null参照エラー
 - 原因: find()メソッドは該当する要素がない場合undefinedを返す
@@ -188,7 +188,7 @@ const getUserName = (userId: string): string => {
 - TypeScriptの strict モードを有効化
 - Optional Chainingの積極的な使用
 - 適切なエラーハンドリングの実装
-```
+````
 
 ### 4. ロジックエラー（Logic Errors）
 
@@ -198,80 +198,48 @@ const getUserName = (userId: string): string => {
 ```typescript
 const fibonacci = (n: number): number => {
   if (n <= 1) return n;
-  
-  let a = 0, b = 1;
-  for (let i = 2; i <= n; i++) {
-    const temp = a + b;
-    a = b;
-    b = temp;
-    // i++ が抜けている（無限ループ）
-  }
-  return b;
-};
-```
 
-**プロンプト:**
-```
-このフィボナッチ数列の関数が無限ループになってしまいます。
-原因と修正方法を教えてください。
-
-[コードを貼り付け]
-```
-
-**Claude Codeの分析:**
-```
-エラー分析:
-- エラーの種類: 無限ループ
-- 原因: forループのインクリメント部分でiが更新されていない
-- 結果: i <= n の条件が永続的にtrueになる
-
-修正方法:
-forループの構文を正しく記述する
-
-修正後のコード:
-```typescript
-const fibonacci = (n: number): number => {
-  if (n <= 1) return n;
-  
-  let a = 0, b = 1;
-  for (let i = 2; i <= n; i++) { // i++は自動的に実行される
-    const temp = a + b;
-    a = b;
-    b = temp;
-  }
-  return b;
-};
-```
-
-または、より明示的に:
-```typescript
-const fibonacci = (n: number): number => {
-  if (n <= 1) return n;
-  
   let a = 0, b = 1;
   let i = 2;
   while (i <= n) {
     const temp = a + b;
     a = b;
     b = temp;
-    i++; // 明示的なインクリメント
+    // i を増やしていないので、条件がずっと true のまま
   }
   return b;
 };
 ```
 
-予防策:
-- ループ条件の慎重な設計
-- デバッガーを使用したステップ実行
-- 単体テストでの境界値テスト
+**プロンプト:**
 ```
+fibonacci(5) を呼ぶと処理が終わりません。
+原因を説明してから修正し、fibonacci(0)、(1)、(5) の結果をテストで確かめてください。
+```
+
+**修正後のコード:**
+```typescript
+const fibonacci = (n: number): number => {
+  if (n <= 1) return n;
+
+  let a = 0, b = 1;
+  for (let i = 2; i <= n; i++) {
+    const temp = a + b;
+    a = b;
+    b = temp;
+  }
+  return b;
+};
+```
+
+`for` 文では、繰り返しのたびに `i++` が実行されます。繰り返しの条件を変える処理が1か所にまとまるので、書き忘れに気付きやすくなります。
 
 ## 高度なデバッグテクニック
 
 ### 1. パフォーマンス問題の分析
 
 **プロンプト:**
-```
+````
 このReactコンポーネントが重くて、レンダリングが遅いです。
 パフォーマンスの問題を特定して改善してください。
 
@@ -284,7 +252,7 @@ const UserList: React.FC<{ users: User[] }> = ({ users }) => {
     user.email.toLowerCase().includes(filter.toLowerCase())
   );
   
-  const sortedUsers = filteredUsers.sort((a, b) => 
+  const sortedUsers = [...filteredUsers].sort((a, b) => 
     a.name.localeCompare(b.name)
   );
   
@@ -302,9 +270,10 @@ const UserList: React.FC<{ users: User[] }> = ({ users }) => {
   );
 };
 ```
+````
 
 **Claude Codeの分析:**
-```
+````
 パフォーマンス問題の分析:
 
 1. 問題点:
@@ -327,8 +296,6 @@ const UserList: React.FC<{ users: User[] }> = ({ users }) => {
   const debouncedFilter = useDebounce(filter, 300);
   
   const filteredAndSortedUsers = useMemo(() => {
-    if (!debouncedFilter) return users;
-    
     return users
       .filter(user => 
         user.name.toLowerCase().includes(debouncedFilter.toLowerCase()) ||
@@ -387,12 +354,12 @@ const VirtualizedUserList: React.FC<{ users: User[] }> = ({ users }) => {
   );
 };
 ```
-```
+````
 
 ### 2. メモリリークの検出
 
 **プロンプト:**
-```
+````
 このReactアプリでメモリリークが発生しているようです。
 原因を特定して修正してください。
 
@@ -405,25 +372,24 @@ const Timer: React.FC = () => {
       setCount(prev => prev + 1);
     }, 1000);
     
-    // クリーンアップが不完全
+    // クリーンアップがない
   }, []);
   
   return <div>Count: {count}</div>;
 };
 ```
+````
 
 **Claude Codeの分析:**
-```
+````
 メモリリーク分析:
 
 1. 問題点:
    - setIntervalのクリーンアップが実装されていない
    - コンポーネントがアンマウントされてもタイマーが継続
-   - 存在しないコンポーネントの状態更新でエラー発生
 
 2. 修正方法:
    - useEffectのクリーンアップ関数でclearInterval実行
-   - コンポーネントのマウント状態を追跡
 
 修正後のコード:
 ```typescript
@@ -445,29 +411,8 @@ const Timer: React.FC = () => {
 };
 ```
 
-より堅牢な実装:
-```typescript
-const Timer: React.FC = () => {
-  const [count, setCount] = useState(0);
-  const mountedRef = useRef(true);
-  
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (mountedRef.current) {
-        setCount(prev => prev + 1);
-      }
-    }, 1000);
-    
-    return () => {
-      mountedRef.current = false;
-      clearInterval(interval);
-    };
-  }, []);
-  
-  return <div>Count: {count}</div>;
-};
-```
-```
+`clearInterval` でタイマー自体が止まるため、マウント状態を別に記録する必要はありません。
+````
 
 ## デバッグのベストプラクティス
 
@@ -484,7 +429,7 @@ const Timer: React.FC = () => {
 ### 2. 効果的なログ出力
 
 **プロンプト:**
-```
+````
 このAPIエンドポイントでエラーが発生していますが、
 原因が特定できません。適切なログ出力を追加してください。
 
@@ -499,6 +444,7 @@ const createUser = async (req: Request, res: Response) => {
   }
 };
 ```
+````
 
 **改善後のコード:**
 ```typescript
@@ -510,8 +456,7 @@ const createUser = async (req: Request, res: Response) => {
   try {
     logger.info('User creation started', {
       requestId,
-      body: req.body,
-      userAgent: req.headers['user-agent']
+      // 個人情報やパスワードを含むため、req.bodyは記録しない
     });
     
     const userData = req.body;
@@ -531,20 +476,21 @@ const createUser = async (req: Request, res: Response) => {
     
     logger.info('User created successfully', {
       requestId,
-      userId: user.id,
-      email: user.email
+      userId: user.id
     });
     
     res.status(201).json(user);
   } catch (error) {
+    const isDuplicate =
+      error instanceof Error && 'code' in error && error.code === 'DUPLICATE_EMAIL';
+
     logger.error('User creation failed', {
       requestId,
-      error: error.message,
-      stack: error.stack,
-      userData: req.body
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined
     });
     
-    if (error.code === 'DUPLICATE_EMAIL') {
+    if (isDuplicate) {
       return res.status(409).json({ 
         error: 'Email already exists' 
       });
@@ -568,57 +514,33 @@ const createUser = async (req: Request, res: Response) => {
 バグ: 計算機能で小数点の計算が正確でない
 ```
 
+コンピューターの小数は近似値で、`0.1 + 0.2` は `0.30000000000000004` になります。これは計算の誤りではなく数の表し方の性質なので、先に「何を正しい結果とするか」を決めます。
+
+| 用途 | 対処 |
+|---|---|
+| 金額 | 円やセントなど最小単位の整数で計算する |
+| 測定値など | 近い値なら合格とする |
+
 **テスト駆動デバッグ:**
 ```typescript
-// 1. 失敗するテストを作成
-describe('Calculator', () => {
-  test('should handle decimal calculations correctly', () => {
-    const calculator = new Calculator();
-    
-    // 既知のバグを再現するテスト
-    expect(calculator.add(0.1, 0.2)).toBe(0.3);
-    expect(calculator.multiply(0.1, 3)).toBe(0.3);
-    expect(calculator.divide(1, 3)).toBeCloseTo(0.333333, 6);
-  });
+const addYen = (a: number, b: number): number => {
+  if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b)) {
+    throw new RangeError('金額は整数で指定してください');
+  }
+  return a + b;
+};
+
+test('金額は整数で計算する', () => {
+  expect(addYen(100, 200)).toBe(300);
+  expect(() => addYen(0.1, 0.2)).toThrow(RangeError);
 });
 
-// 2. バグのある実装
-class Calculator {
-  add(a: number, b: number): number {
-    return a + b; // 0.1 + 0.2 = 0.30000000000000004
-  }
-  
-  multiply(a: number, b: number): number {
-    return a * b;
-  }
-  
-  divide(a: number, b: number): number {
-    return a / b;
-  }
-}
-
-// 3. 修正された実装
-class Calculator {
-  private roundToPrecision(num: number, precision: number = 10): number {
-    return Math.round(num * Math.pow(10, precision)) / Math.pow(10, precision);
-  }
-  
-  add(a: number, b: number): number {
-    return this.roundToPrecision(a + b);
-  }
-  
-  multiply(a: number, b: number): number {
-    return this.roundToPrecision(a * b);
-  }
-  
-  divide(a: number, b: number): number {
-    if (b === 0) {
-      throw new Error('Division by zero');
-    }
-    return this.roundToPrecision(a / b);
-  }
-}
+test('小数は近い値かどうかで比べる', () => {
+  expect(0.1 + 0.2).toBeCloseTo(0.3);
+});
 ```
+
+テストは、まず失敗することを確かめてから直します。最初から通るテストでは、バグを捕まえられているか分かりません。
 
 ## 次のステップ
 
@@ -634,3 +556,5 @@ class Calculator {
 - [ファイル編集](file-editing.md) - エラー修正の実践
 - [プロジェクトコンテキスト](project-context.md) - 大規模プロジェクトでのデバッグ
 - [単体テスト](../06-development-process/06-unit-testing.md) - テスト駆動デバッグ
+
+**タグ** #中級者 #問題解決

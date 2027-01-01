@@ -67,7 +67,7 @@ describe('UserCard', () => {
   it('should save changes when save button is clicked', async () => {
     const user = userEvent.setup();
     const mockOnEdit = vi.fn().mockResolvedValue({ success: true });
-    
+
     render(<UserCard {...defaultProps} onEdit={mockOnEdit} />);
 
     // 編集モードに入る
@@ -116,7 +116,7 @@ describe('UserCard', () => {
   it('should handle keyboard shortcuts in edit mode', async () => {
     const user = userEvent.setup();
     const mockOnEdit = vi.fn().mockResolvedValue({ success: true });
-    
+
     render(<UserCard {...defaultProps} onEdit={mockOnEdit} />);
 
     // 編集モードに入る
@@ -124,7 +124,7 @@ describe('UserCard', () => {
     await user.click(editButton);
 
     const nameInput = screen.getByDisplayValue('John Doe');
-    
+
     // Enterキーで保存
     await user.clear(nameInput);
     await user.type(nameInput, 'Jane Doe{Enter}');
@@ -143,7 +143,7 @@ describe('UserCard', () => {
     await user.click(editButton);
 
     const nameInput = screen.getByDisplayValue('John Doe');
-    
+
     // Escapeキーでキャンセル
     await user.type(nameInput, '{Escape}');
 
@@ -156,7 +156,7 @@ describe('UserCard', () => {
     const user = userEvent.setup();
     const mockConfirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const mockOnDelete = vi.fn().mockResolvedValue({ success: true });
-    
+
     render(<UserCard {...defaultProps} onDelete={mockOnDelete} />);
 
     const deleteButton = screen.getByLabelText(/John Doeを削除/);
@@ -174,7 +174,7 @@ describe('UserCard', () => {
     const user = userEvent.setup();
     const mockConfirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const mockOnDelete = vi.fn();
-    
+
     render(<UserCard {...defaultProps} onDelete={mockOnDelete} />);
 
     const deleteButton = screen.getByLabelText(/John Doeを削除/);
@@ -209,7 +209,7 @@ describe('UserCard', () => {
       success: false,
       errors: ['名前は必須です'],
     });
-    
+
     render(<UserCard {...defaultProps} onEdit={mockOnEdit} />);
 
     // 編集モードに入る
@@ -225,7 +225,9 @@ describe('UserCard', () => {
     await user.click(saveButton);
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('ユーザー名は必須です');
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'ユーザー名は必須です'
+      );
       expect(mockOnEdit).not.toHaveBeenCalled();
     });
   });
@@ -252,7 +254,7 @@ describe('UserCard', () => {
   it('should handle edit errors gracefully', async () => {
     const user = userEvent.setup();
     const mockOnEdit = vi.fn().mockRejectedValue(new Error('Network error'));
-    
+
     render(<UserCard {...defaultProps} onEdit={mockOnEdit} />);
 
     // 編集モードに入る
@@ -268,7 +270,9 @@ describe('UserCard', () => {
     await user.click(saveButton);
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('予期しないエラーが発生しました');
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        '予期しないエラーが発生しました'
+      );
       expect(input).toHaveValue('Jane Doe');
     });
   });
@@ -281,14 +285,16 @@ describe('UserCard', () => {
       success: false,
       error: 'Delete failed',
     });
-    
+
     render(<UserCard {...defaultProps} onDelete={mockOnDelete} />);
 
     const deleteButton = screen.getByLabelText(/John Doeを削除/);
     await user.click(deleteButton);
 
     await waitFor(() => {
-      expect(mockAlert).toHaveBeenCalledWith('削除に失敗しました: Delete failed');
+      expect(mockAlert).toHaveBeenCalledWith(
+        '削除に失敗しました: Delete failed'
+      );
     });
 
     mockConfirm.mockRestore();

@@ -3,7 +3,7 @@ module.exports = {
   env: { browser: true, es2020: true },
   extends: [
     'eslint:recommended',
-    '@typescript-eslint/recommended',
+    'plugin:@typescript-eslint/recommended',
     'plugin:react-hooks/recommended',
   ],
   ignorePatterns: ['dist', '.eslintrc.cjs'],
@@ -18,4 +18,11 @@ module.exports = {
     '@typescript-eslint/explicit-function-return-type': 'warn',
     'no-console': ['warn', { allow: ['warn', 'error'] }],
   },
+  overrides: [
+    {
+      // E2Eでは調査用の出力を許可する
+      files: ['e2e/**/*.ts'],
+      rules: { 'no-console': 'off' },
+    },
+  ],
 }
