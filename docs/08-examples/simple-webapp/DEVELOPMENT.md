@@ -59,9 +59,10 @@ npm run lint:fix
 npm run format
 
 # テスト実行
-npm run test
-npm run test:watch
+npm test -- --run src   # Vitest（単体テストを1回実行）
+npm test -- --watch     # 変更を監視
 npm run test:coverage
+npm run test:e2e        # Playwright（ブラウザを別途導入）
 
 # ビルド
 npm run build
