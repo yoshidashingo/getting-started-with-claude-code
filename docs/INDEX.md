@@ -3,6 +3,8 @@
 ## 🔍 キーワード索引
 
 ### A
+- [APIの模擬テストと実送信](08-examples/01-messages.md)
+- [AIの実装を独立評価する](14-spec-driven/06-change-review.md)
 - **API開発** → [サンプル概要](08-examples/README.md), [大規模開発テクニック](07-team-development/05-large-scale-techniques.md)
 - **AI設計レビュー** → [AI設計レビュー](06-development-process/05-ai-design-review.md)
 - **AI要件定義** → [AIと要件定義](06-development-process/01-requirements-with-ai.md)

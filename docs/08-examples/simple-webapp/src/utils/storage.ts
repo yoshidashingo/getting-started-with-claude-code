@@ -21,22 +21,28 @@ interface StorageData {
  * LocalStorageからユーザーデータを読み込む
  * @returns ユーザー配列
  */
-export const loadUsersFromStorage = (): User[] => {
+export const loadUsersFromStorage = (onError?: () => void): User[] => {
   try {
     const stored = localStorage.getItem(STORAGE_KEYS.USERS);
     if (!stored) {
       return [];
     }
 
-    const data: StorageData = JSON.parse(stored);
+    // 旧版は初回読み込みの直後に配列だけを書き戻すことがあった。
+    const data: StorageData | User[] = JSON.parse(stored);
+    const users = Array.isArray(data) ? data : data.users;
     
     // 日付文字列をDateオブジェクトに変換
-    return data.users.map((user) => ({
+    if (!Array.isArray(users) || users.some(user =>
+      typeof user?.id !== 'string' || typeof user.name !== 'string' || typeof user.email !== 'string'
+    )) throw new Error('Invalid user data');
+    return users.map((user) => ({
       ...user,
       createdAt: new Date(user.createdAt),
       updatedAt: new Date(user.updatedAt),
     }));
   } catch (error) {
+    onError?.();
     console.error('Failed to load users from localStorage:', error);
     return [];
   }
@@ -87,6 +93,7 @@ export const generateId = (): string => {
  */
 export const formatDate = (date: Date): string => {
   try {
+    if (Number.isNaN(date.getTime())) return '不明';
     const now = new Date();
     const diffInMs = now.getTime() - date.getTime();
     const diffInMinutes = Math.floor(diffInMs / (1000 * 60));

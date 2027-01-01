@@ -4,70 +4,27 @@ Claude Code使用時によくある問題と解決方法について説明しま
 
 ## 環境・セットアップ関連
 
-### 1. APIキーエラー
+### 1. ログインとAPIキー
 
-#### 問題: "CLAUDE_API_KEY が設定されていません"
-**原因**: 環境変数が正しく設定されていない
+[CLIの導入](03-getting-started.md)でプランを使う場合は `claude` を起動してアカウントと組織を確認します。APIキーの作成は不要です。
 
-**解決方法**:
-```bash
-# 環境変数の確認
-echo $CLAUDE_API_KEY  # macOS/Linux
-echo %CLAUDE_API_KEY% # Windows
+[アプリからのAPI利用](08-examples/01-messages.md)で認証に失敗したら、アプリを実行する環境で次を確認します。出力は変数名と設定の有無だけです。
 
-# .envファイルの確認
-cat .env
-
-# 正しい設定例
-CLAUDE_API_KEY=your-actual-api-key-here
+```sh
+node -e "for (const name of ['ANTHROPIC_API_KEY','ANTHROPIC_MODEL']) console.log(name, Boolean(process.env[name]))"
 ```
 
-#### 問題: "Invalid API key"
-**原因**: APIキーが無効または期限切れ
-
-**解決方法**:
-1. Claude公式サイトでAPIキーを確認
-2. 新しいAPIキーを生成
-3. 環境変数を更新
+どちらも true なら、利用する組織、鍵の有効期限とモデルの利用権限を確認してください。鍵自体を表示したり、ログに貼り付けたりしないでください。
 
 ### 2. Node.jsバージョンエラー
 
-#### 問題: "Node.js version not supported"
-**解決方法**:
-```bash
-# 現在のバージョン確認
-node --version
-
-# 推奨バージョン（18.x以降）のインストール
-# macOS (Homebrew)
-brew install node@18
-
-# Windows (公式インストーラー)
-# https://nodejs.org からダウンロード
-
-# Linux (NodeSource)
-curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
-sudo apt-get install -y nodejs
-```
+`node --version` を実行し、[現行LTS](https://nodejs.org/)と対象プロジェクトの要件を確認します。Messages API演習では22以降を使います。
 
 ### 3. 依存関係エラー
 
-#### 問題: "Module not found"
-**解決方法**:
-```bash
-# キャッシュクリア
-npm cache clean --force
+`package-lock.json` があるサンプルではプロジェクトルートで `npm ci` を実行します。ロックファイルと依存宣言が一致しない場合は、両方が同じコミットのものか確認してください。
 
-# node_modules削除と再インストール
-rm -rf node_modules package-lock.json
-npm install
-
-# 特定パッケージの再インストール
-npm uninstall [package-name]
-npm install [package-name]
-```
-
-## Claude Code API関連
+## アプリからのAPI利用
 
 ### 4. レスポンス遅延・タイムアウト
 

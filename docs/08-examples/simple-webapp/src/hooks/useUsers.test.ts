@@ -4,8 +4,13 @@ import { useUsers } from './useUsers';
 import * as storageUtils from '@/utils/storage';
 
 // モック
-vi.mock('@/utils/storage');
-vi.mock('./useLocalStorage');
+vi.mock('@/utils/storage', async (importOriginal) => ({
+  ...await importOriginal<typeof storageUtils>(),
+  loadUsersFromStorage: vi.fn(),
+  saveUsersToStorage: vi.fn(),
+  generateId: vi.fn(),
+  filterUsers: vi.fn(),
+}));
 
 const mockStorageUtils = vi.mocked(storageUtils);
 
@@ -43,6 +48,7 @@ describe('useUsers', () => {
       expect(response.success).toBe(true);
     });
 
+    expect(result.current.users).toHaveLength(1);
     expect(mockStorageUtils.generateId).toHaveBeenCalled();
     expect(mockStorageUtils.saveUsersToStorage).toHaveBeenCalled();
   });
@@ -83,6 +89,7 @@ describe('useUsers', () => {
       expect(response.success).toBe(true);
     });
 
+    expect(result.current.users[0].name).toBe('John Smith');
     expect(mockStorageUtils.saveUsersToStorage).toHaveBeenCalled();
   });
 
@@ -118,6 +125,7 @@ describe('useUsers', () => {
       expect(response.success).toBe(true);
     });
 
+    expect(result.current.users).toEqual([]);
     expect(mockStorageUtils.saveUsersToStorage).toHaveBeenCalled();
   });
 
@@ -227,6 +235,47 @@ describe('useUsers', () => {
       expect(response.success).toBe(false);
       expect(response.errors).toContain('ユーザーの追加に失敗しました');
     });
+    expect(result.current.users).toEqual([]);
+  });
+
+  it('keeps the original user when an edit cannot be saved', async () => {
+    const original = {
+      id: '1', name: 'John', email: 'john@example.com', createdAt: new Date(), updatedAt: new Date(),
+    };
+    mockStorageUtils.loadUsersFromStorage.mockReturnValue([original]);
+    mockStorageUtils.saveUsersToStorage.mockImplementationOnce(() => { throw new Error('Quota'); });
+    const { result } = renderHook(() => useUsers());
+    await act(async () => {
+      const response = await result.current.updateUser('1', { name: 'Jane' });
+      expect(response.success).toBe(false);
+      expect(response.errors).toContain('Quota');
+    });
+    expect(mockStorageUtils.saveUsersToStorage).toHaveBeenCalledTimes(1);
+    expect(result.current.users[0].name).toBe('John');
+  });
+
+  it('blocks writes after a read failure', async () => {
+    mockStorageUtils.loadUsersFromStorage.mockImplementation(onError => {
+      onError?.();
+      return [];
+    });
+    const { result } = renderHook(() => useUsers());
+    expect(result.current.error).toContain('読み込めません');
+    await act(async () => {
+      expect((await result.current.addUser({ name: 'A', email: 'a@example.com' })).success).toBe(false);
+      await result.current.clearAllUsers();
+    });
+    expect(mockStorageUtils.saveUsersToStorage).not.toHaveBeenCalled();
+    expect(result.current.error).toContain('読み込めません');
+  });
+
+  it('preserves two additions before the next render', async () => {
+    const { result } = renderHook(() => useUsers());
+    await act(async () => {
+      await Promise.all(['a', 'b'].map(name =>
+        result.current.addUser({ name, email: name + '@example.com' })));
+    });
+    expect(result.current.users.map(user => user.name)).toEqual(['a', 'b']);
   });
 
   it('should update stats when users change', () => {

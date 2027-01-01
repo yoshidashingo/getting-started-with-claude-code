@@ -10,9 +10,9 @@ test.describe('User Management Functionality Test', () => {
 
   test('should add a user and see it in the list', async ({ page }) => {
     // ユーザーを追加
-    await page.fill('input[placeholder*="ユーザー名"]', 'Test User');
-    await page.fill('input[placeholder*="メールアドレス"]', 'test@example.com');
-    await page.click('button:has-text("追加")');
+    await page.getByPlaceholder('ユーザー名を入力', { exact: true }).fill('Test User');
+    await page.getByPlaceholder('メールアドレスを入力', { exact: true }).fill('test@example.com');
+    await page.getByRole('button', { name: 'ユーザーを追加', exact: true }).click();
     
     // ユーザーが表示されることを確認
     await expect(page.locator('text=Test User')).toBeVisible();
@@ -22,11 +22,12 @@ test.describe('User Management Functionality Test', () => {
   });
   
   test('should show validation errors for empty form', async ({ page }) => {
-    // 空のフォームで送信ボタンをクリック
-    await page.click('button:has-text("追加")');
+    // 空のフォームではボタンが無効。送信ショートカットでも検証する。
+    await expect(page.getByRole('button', { name: 'ユーザーを追加', exact: true })).toBeDisabled();
+    await page.getByLabel('メールアドレス').press('Control+Enter');
     
     // バリデーションエラーが表示されることを確認
-    await expect(page.locator('text=ユーザー名は必須です')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText('ユーザー名は必須です', { exact: true })).toBeVisible();
     
     console.log('✅ フォームバリデーション機能が正常に動作しました');
   });

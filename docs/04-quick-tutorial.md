@@ -28,8 +28,8 @@ Claude Codeを使って実際にWebアプリケーションを作成する実践
 ## 事前準備
 
 ### 必要な環境
-- Node.js 16.x以降
-- Claude Code APIキー
+- Node.js の現行LTS版
+- [ログイン済みのClaude Code](03-getting-started.md)
 - テキストエディタ（VS Code推奨）
 
 ### プロジェクトの初期化

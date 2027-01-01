@@ -1,10 +1,8 @@
-import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useRef, useState, useCallback, useMemo } from 'react';
 import { User, CreateUserInput, UpdateUserInput, UserStats } from '../types/user';
-import { useLocalStorage } from './useLocalStorage';
 import {
   generateId,
   filterUsers,
-  sortUsers,
   loadUsersFromStorage,
   saveUsersToStorage,
 } from '../utils/storage';
@@ -61,34 +59,27 @@ interface UseUsersReturn {
  * @returns ユーザー管理のための状態と操作関数
  */
 export const useUsers = (): UseUsersReturn => {
-  // LocalStorageと同期する状態
-  const {
-    value: users,
-    setValue: setUsers,
-    isLoading: storageLoading,
-    error: storageError,
-  } = useLocalStorage<User[]>('userManagementApp_users', []);
+  // 配列とメタデータの二重書き込みを避け、保存が成功してから表示を更新する。
+  const [initial] = useState(() => {
+    let failed = false;
+    const data = loadUsersFromStorage(() => { failed = true; });
+    return { data, failed };
+  });
+  const loadError = initial.failed ? 'データを読み込めません。上書きを防ぐため保存を停止しました。' : null;
+  const [users, setUsers] = useState(initial.data);
+  // 同じレンダー内で次の操作が来ても、最後に保存した一覧から始める。
+  const saved = useRef(users);
+  const persist = useCallback((next: User[]) => {
+    if (loadError) throw new Error(loadError);
+    saveUsersToStorage(next);
+    saved.current = next;
+    setUsers(next);
+  }, [loadError]);
 
   // ローカル状態
   const [searchQuery, setSearchQueryState] = useState('');
   const [isOperating, setIsOperating] = useState(false);
   const [operationError, setOperationError] = useState<string | null>(null);
-
-  // 初期データの読み込み
-  useEffect(() => {
-    const loadInitialData = async (): Promise<void> => {
-      try {
-        const storedUsers = loadUsersFromStorage();
-        if (storedUsers.length > 0) {
-          setUsers(storedUsers);
-        }
-      } catch (error) {
-        console.error('Failed to load initial user data:', error);
-      }
-    };
-
-    loadInitialData();
-  }, []); // 依存関係から setUsers を削除
 
   // フィルタリングされたユーザーリスト
   const filteredUsers = useMemo(() => {
@@ -104,15 +95,16 @@ export const useUsers = (): UseUsersReturn => {
   }, [users.length, filteredUsers.length]);
 
   // ローディング状態
-  const isLoading = storageLoading || isOperating;
+  const isLoading = isOperating;
 
   // エラー状態
-  const error = storageError || operationError;
+  const error = loadError ?? operationError;
 
   // ユーザーを追加
   const addUser = useCallback(
     async (input: CreateUserInput): Promise<{ success: boolean; errors?: string[] }> => {
       try {
+        const users = saved.current;
         setIsOperating(true);
         setOperationError(null);
 
@@ -138,30 +130,26 @@ export const useUsers = (): UseUsersReturn => {
 
         // ユーザーリストを更新
         const updatedUsers = [...users, newUser];
-        setUsers(updatedUsers);
-
-        // LocalStorageに保存
-        saveUsersToStorage(updatedUsers);
+        persist(updatedUsers);
 
         return { success: true };
-      } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'ユーザーの追加に失敗しました';
-        setOperationError(errorMessage);
-        return {
-          success: false,
-          errors: [errorMessage],
-        };
+      } catch (cause) {
+        const errorMessage = 'ユーザーの追加に失敗しました';
+        // フォーム内に表示し、編集中の入力を一覧ごと破棄しない。
+        const errors = cause instanceof Error ? [errorMessage, cause.message] : [errorMessage];
+        return { success: false, errors };
       } finally {
         setIsOperating(false);
       }
     },
-    [users, setUsers]
+    [persist]
   );
 
   // ユーザーを更新
   const updateUser = useCallback(
     async (id: string, input: UpdateUserInput): Promise<{ success: boolean; errors?: string[] }> => {
       try {
+        const users = saved.current;
         setIsOperating(true);
         setOperationError(null);
 
@@ -204,28 +192,25 @@ export const useUsers = (): UseUsersReturn => {
           return user;
         });
 
-        setUsers(updatedUsers);
-        saveUsersToStorage(updatedUsers);
+        persist(updatedUsers);
 
         return { success: true };
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'ユーザーの更新に失敗しました';
-        setOperationError(errorMessage);
-        return {
-          success: false,
-          errors: [errorMessage],
-        };
+        // フォーム内に表示し、編集中の入力を一覧ごと破棄しない。
+        return { success: false, errors: [errorMessage] };
       } finally {
         setIsOperating(false);
       }
     },
-    [users, setUsers]
+    [persist]
   );
 
   // ユーザーを削除
   const deleteUser = useCallback(
     async (id: string): Promise<{ success: boolean; error?: string }> => {
       try {
+        const users = saved.current;
         setIsOperating(true);
         setOperationError(null);
 
@@ -240,8 +225,7 @@ export const useUsers = (): UseUsersReturn => {
 
         // ユーザーを削除
         const updatedUsers = users.filter((user) => user.id !== id);
-        setUsers(updatedUsers);
-        saveUsersToStorage(updatedUsers);
+        persist(updatedUsers);
 
         return { success: true };
       } catch (error) {
@@ -255,7 +239,7 @@ export const useUsers = (): UseUsersReturn => {
         setIsOperating(false);
       }
     },
-    [users, setUsers]
+    [persist]
   );
 
   // 検索クエリを設定
@@ -296,15 +280,14 @@ export const useUsers = (): UseUsersReturn => {
       setIsOperating(true);
       setOperationError(null);
 
-      setUsers([]);
-      saveUsersToStorage([]);
+      persist([]);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'データのクリアに失敗しました';
       setOperationError(errorMessage);
     } finally {
       setIsOperating(false);
     }
-  }, [setUsers]);
+  }, [persist]);
 
   return {
     // 状態

@@ -3,6 +3,8 @@
 ## 📚 完全目次
 
 ### 🚀 はじめに
+- [APIの模擬テストと実送信](08-examples/01-messages.md)
+- [AIの実装を独立評価する](14-spec-driven/06-change-review.md)
 - **[README.md](../README.md)** - Claude Code概要とクイックスタート
 - **[基本概念](01-basic-concepts.md)** - Claude Codeの基礎理解
 - **[セットアップガイド](03-getting-started.md)** - インストールと初期設定
