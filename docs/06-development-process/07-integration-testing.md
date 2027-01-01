@@ -1,6 +1,6 @@
 # 結合テスト
 
-> コードは2027年1月1日に、Node.js 26、Hono 5、Vitest 5で実行し、4件すべて成功しています。
+> コードは2027年1月1日に、Node.js 26、Hono 5、Vitest 5で実行し、6件すべて成功しています。
 
 結合テストは、複数の部品をつないだときに正しく動くかを確かめるテストです。単体テストではすべて成功していても、つなぎ目で間違うことがあります。
 
@@ -74,12 +74,18 @@ function isReservation(value: unknown): value is { slot: string; size: number } 
   if (typeof value !== 'object' || value === null) return false
   const { slot, size } = value as Record<string, unknown>
   return (
-    typeof slot === 'string' &&
-    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(slot) &&
+    isSlot(slot) &&
     Number.isInteger(size) &&
     Number(size) >= 1 &&
     Number(size) <= 8
   )
+}
+
+function isSlot(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return false
+  // 2月30日や99時のような、ない日時を断る
+  const date = new Date(`${value}Z`)
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value)
 }
 ```
 
@@ -127,6 +133,13 @@ test('同じ時間の予約は断り、最初の予約を残す', async () => {
 
 test('人数が正しくなければ、保存しない', async () => {
   const response = await post(JSON.stringify({ slot, size: 9 }))
+
+  expect(response.status).toBe(400)
+  expect(count()).toBe(0)
+})
+
+test.each(['2027-02-30T18:00', '2027-99-99T99:99'])('ない日時 %s は、保存しない', async (slot) => {
+  const response = await post(JSON.stringify({ slot, size: 2 }))
 
   expect(response.status).toBe(400)
   expect(count()).toBe(0)

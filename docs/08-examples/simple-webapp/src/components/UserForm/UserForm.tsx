@@ -116,6 +116,9 @@ export const UserForm: React.FC<UserFormProps> = ({
 
   // キーボードショートカットハンドラー
   const handleKeyDown = useCallback((event: React.KeyboardEvent): void => {
+    // 日本語入力の変換中は送信しない（229はSafari向け）。
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+
     // Ctrl+Enter または Cmd+Enter で送信
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
       event.preventDefault();

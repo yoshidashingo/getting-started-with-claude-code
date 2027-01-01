@@ -70,23 +70,18 @@ export function isValidPartySize(size: number): boolean {
 メールの送信のような処理を、テストのたびに本当に行うわけにはいきません。**外とのやり取りだけ**を偽物にします。
 
 ```ts
-// src/reserve.ts
-import { isValidPartySize } from './partySize'
-
+// src/notifyReserved.ts
 export type SendMail = (to: string, text: string) => Promise<void>
 
-export async function reserve(
-  email: string,
-  size: number,
+// 予約を保存したあとに呼ぶ。送れなくても予約は残っているので、例外にせず結果を返す
+export async function notifyReserved(
+  reservation: { email: string; size: number },
   sendMail: SendMail,
 ): Promise<{ mailSent: boolean }> {
-  if (!isValidPartySize(size)) throw new RangeError('人数は1人から8人までです')
-
   try {
-    await sendMail(email, `${size}名で予約を受け付けました`)
+    await sendMail(reservation.email, `${reservation.size}名で予約を受け付けました`)
     return { mailSent: true }
   } catch {
-    // メールが送れなくても予約は成立する。呼び出し側で知らせる
     return { mailSent: false }
   }
 }
@@ -95,33 +90,30 @@ export async function reserve(
 送る処理を引数で受け取ると、テストでは偽物を渡せます。
 
 ```ts
-// src/reserve.test.ts
+// src/notifyReserved.test.ts
 import { expect, test, vi } from 'vitest'
-import { reserve, type SendMail } from './reserve'
+import { notifyReserved, type SendMail } from './notifyReserved'
+
+const reservation = { email: 'a@example.com', size: 2 }
 
 test('受け付けた人数をメールで知らせる', async () => {
   const sendMail = vi.fn<SendMail>().mockResolvedValue(undefined)
 
-  expect(await reserve('a@example.com', 2, sendMail)).toEqual({ mailSent: true })
+  expect(await notifyReserved(reservation, sendMail)).toEqual({ mailSent: true })
   expect(sendMail).toHaveBeenCalledExactlyOnceWith(
     'a@example.com',
     '2名で予約を受け付けました',
   )
 })
 
-test('メールが送れなくても、予約は成立する', async () => {
+test('送れなかったことを、呼び出し側に伝える', async () => {
   const sendMail = vi.fn<SendMail>().mockRejectedValue(new Error('送信できない'))
 
-  expect(await reserve('a@example.com', 2, sendMail)).toEqual({ mailSent: false })
-})
-
-test('人数が正しくなければ、メールを送らない', async () => {
-  const sendMail = vi.fn<SendMail>()
-
-  await expect(reserve('a@example.com', 9, sendMail)).rejects.toThrow(RangeError)
-  expect(sendMail).not.toHaveBeenCalled()
+  expect(await notifyReserved(reservation, sendMail)).toEqual({ mailSent: false })
 })
 ```
+
+このテストで分かるのは、通知の動作だけです。予約が保存されていることは、次の章の結合テストで確かめます。
 
 偽物を増やしすぎると、「偽物が動くこと」だけを確かめるテストになります。自分で書いた計算の関数は置き換えず、そのまま使います。データベースを含めて確かめるときは[結合テスト](07-integration-testing.md)にします。
 

@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 二重になっていた `GlobalErrorBoundary`、古い調査用スクリプト
 
 ### Fixed
+- 削除に失敗すると一覧が消え、別のユーザーの編集中の入力が失われる問題
+- 追加フォームで、変換中のCtrl+Enterでも送信される問題
 - ダークモードと高コントラストを同時に使うと、文字や枠が背景に埋もれる問題
 - Safariでの変換確定を含め、変換確定のEnterやキャンセルボタン上のEnterで編集内容が保存される問題
 - 前後に空白がある検索語のハイライト範囲

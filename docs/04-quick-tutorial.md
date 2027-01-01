@@ -205,11 +205,10 @@ function App() {
     if (added) setTitle('')
   }
 
-  function handleToggle(id: string) {
+  // 反転ではなく、画面で選んだ状態を保存する。別のタブで先に完了にされていても戻らない
+  function handleToggle(id: string, completed: boolean) {
     update((latest) =>
-      latest.map((todo) =>
-        todo.id === id ? { ...todo, completed: !todo.completed } : todo,
-      ),
+      latest.map((todo) => (todo.id === id ? { ...todo, completed } : todo)),
     )
   }
 
@@ -270,7 +269,7 @@ function App() {
                 <input
                   type="checkbox"
                   checked={todo.completed}
-                  onChange={() => handleToggle(todo.id)}
+                  onChange={(event) => handleToggle(todo.id, event.target.checked)}
                 />
                 <span>{todo.title}</span>
               </label>

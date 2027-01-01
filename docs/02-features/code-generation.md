@@ -36,8 +36,10 @@ src/initial.test.ts に上の条件のテストを書き、実行して結果を
 ```ts
 // src/initial.ts
 export function initialOf(name: string): string {
-  const [first] = name.trim()
-  return first?.toUpperCase() ?? '?'
+  // 国旗や家族の絵文字は、見た目は1文字でも複数の文字でできている
+  const segmenter = new Intl.Segmenter('ja', { granularity: 'grapheme' })
+  const [first] = segmenter.segment(name.trim())
+  return first?.segment.toUpperCase() ?? '?'
 }
 ```
 
@@ -52,12 +54,14 @@ test.each([
   ['', '?'],
   ['   ', '?'],
   ['😀smile', '😀'],
+  ['🇯🇵太郎', '🇯🇵'],
+  ['👨‍👩‍👧‍👦家', '👨‍👩‍👧‍👦'],
 ])('「%s」は「%s」になる', (name, expected) => {
   expect(initialOf(name)).toBe(expected)
 })
 ```
 
-短いコードでも、`name[0]` と書くと絵文字が壊れます。条件を伝えてテストすると、このような違いに気付けます。
+短い処理でも、`name[0]` や `[...name][0]` と書くと、絵文字が途中で切れることがあります。条件を伝えてテストすると、このような違いに気付けます。
 
 ## 例2: 画面の部品
 

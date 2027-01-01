@@ -163,6 +163,42 @@ describe('App', () => {
     }
   });
 
+  it('keeps an edit in progress when deleting another user fails', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await add('Alice', 'alice@example.com');
+    await add('Bob', 'bob@example.com');
+    await user.click(screen.getByLabelText('Aliceを編集'));
+    await user.type(screen.getByDisplayValue('Alice'), 'X');
+
+    vi.spyOn(window, 'confirm').mockReturnValueOnce(true);
+    vi.spyOn(window, 'alert').mockImplementationOnce(() => {});
+    vi.mocked(localStorage.setItem).mockImplementationOnce(() => {
+      throw new Error('Quota');
+    });
+    await user.click(screen.getByLabelText('Bobを削除'));
+    expect(await screen.findByText('エラーが発生しました')).toBeVisible();
+    expect(screen.getByDisplayValue('AliceX')).toBeVisible();
+    expect(screen.getByLabelText('Bobを編集')).toBeVisible();
+  });
+
+  it('does not submit the add form while an IME is composing', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(screen.getByLabelText(/^メールアドレス/), 'a@example.com');
+    const input = screen.getByLabelText(/^ユーザー名/);
+    await user.type(input, 'Alice');
+    fireEvent.keyDown(input, {
+      key: 'Enter',
+      ctrlKey: true,
+      isComposing: true,
+    });
+    fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true, keyCode: 229 });
+    expect(names()).toEqual([]);
+    fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true });
+    expect(await screen.findByLabelText('Aliceを編集')).toBeVisible();
+  });
+
   it('does not save while an IME composition is being confirmed', async () => {
     const user = userEvent.setup();
     render(<App />);

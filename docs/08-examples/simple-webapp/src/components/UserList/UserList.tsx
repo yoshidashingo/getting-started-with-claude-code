@@ -68,28 +68,28 @@ export const UserList: React.FC<UserListProps> = ({
     };
   }, [searchQuery, emptyStateConfig]);
 
-  // エラー状態
-  if (error) {
-    return (
-      <div className={styles.container}>
-        <div className={styles.error} role="alert">
-          <div className={styles.errorIcon} aria-hidden="true">
-            ⚠️
-          </div>
-          <div className={styles.errorContent}>
-            <h3 className={styles.errorTitle}>エラーが発生しました</h3>
-            <p className={styles.errorMessage}>{error}</p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className={styles.retryButton}
-            >
-              ページを再読み込み
-            </button>
-          </div>
-        </div>
+  // エラー表示。一覧があるときは上に並べ、編集中のカードを残す。
+  const errorMessage = error && (
+    <div className={styles.error} role="alert">
+      <div className={styles.errorIcon} aria-hidden="true">
+        ⚠️
       </div>
-    );
+      <div className={styles.errorContent}>
+        <h3 className={styles.errorTitle}>エラーが発生しました</h3>
+        <p className={styles.errorMessage}>{error}</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className={styles.retryButton}
+        >
+          ページを再読み込み
+        </button>
+      </div>
+    </div>
+  );
+
+  if (errorMessage && sortedUsers.length === 0) {
+    return <div className={styles.container}>{errorMessage}</div>;
   }
 
   // 空状態
@@ -119,6 +119,8 @@ export const UserList: React.FC<UserListProps> = ({
   // ユーザーリスト表示
   return (
     <div className={styles.container}>
+      {errorMessage}
+
       {/* リストヘッダー */}
       <div className={styles.listHeader}>
         <h2 className={styles.listTitle}>
