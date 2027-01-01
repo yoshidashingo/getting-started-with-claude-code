@@ -28,12 +28,9 @@ irm https://claude.ai/install.ps1 | iex
 
 ```sh
 mkdir claude-first-read
-cd claude-first-read
-echo "Blue notebook" > note.txt
-claude
 ```
 
-自分で作ったフォルダか確かめてから信頼の確認に答えます。初回はブラウザの案内に従い、Claude Codeを利用できる個人プランや組織アカウントでログインします。組織の認証方法は[公式の認証ガイド](https://code.claude.com/docs/en/authentication)で確認してください。APIキーの利用を求められたら、契約と課金先を確認してから選びます。プランでログインするために独自のAPIキーを作る必要はありません。
+作成に失敗したらここで止めます。成功したらエディタでその新しいフォルダに `note.txt` を作り、`Blue notebook` と入力して保存します。そのフォルダ内でターミナルを開き、`claude` を実行します。自分で作ったフォルダか確かめてから信頼の確認に答えます。初回はブラウザの案内に従い、Claude Codeを利用できる個人プランや組織アカウントでログインします。組織の認証方法は[公式の認証ガイド](https://code.claude.com/docs/en/authentication)で確認してください。APIキーの利用を求められたら、契約と課金先を確認してから選びます。プランでログインするために独自のAPIキーを作る必要はありません。
 
 ### 3. 読み取りだけ試す
 
@@ -48,6 +45,8 @@ claude
 ## 任意演習　アプリからMessages APIを呼び出す
 
 コードからAPIを利用する場合は別途APIの認証と従量課金が関係します。Claude Codeのログインとは別に扱いましょう。
+
+Webで読んでいる場合は、Gitを用意して空の作業場所で `git clone https://github.com/yoshidashingo/getting-started-with-claude-code.git` を実行し、`cd getting-started-with-claude-code` で教材ルートへ移動します。
 
 まず Node.js 22 以降で教材のルートから次を実行します。テストは模擬応答を使い、実キーも課金も必要ありません。
 

@@ -75,8 +75,9 @@ describe('storage utilities', () => {
 
     it('should handle parsing errors gracefully', () => {
       localStorageMock.getItem.mockReturnValue('invalid json');
-      
-      const result = loadUsersFromStorage();
+      const onError = vi.fn();
+      const result = loadUsersFromStorage(onError);
+      expect(onError).toHaveBeenCalledOnce();
       
       expect(result).toEqual([]);
     });

@@ -254,6 +254,30 @@ describe('useUsers', () => {
     expect(result.current.users[0].name).toBe('John');
   });
 
+  it('blocks writes after a read failure', async () => {
+    mockStorageUtils.loadUsersFromStorage.mockImplementation(onError => {
+      onError?.();
+      return [];
+    });
+    const { result } = renderHook(() => useUsers());
+    expect(result.current.error).toContain('読み込めません');
+    await act(async () => {
+      expect((await result.current.addUser({ name: 'A', email: 'a@example.com' })).success).toBe(false);
+      await result.current.clearAllUsers();
+    });
+    expect(mockStorageUtils.saveUsersToStorage).not.toHaveBeenCalled();
+    expect(result.current.error).toContain('読み込めません');
+  });
+
+  it('preserves two additions before the next render', async () => {
+    const { result } = renderHook(() => useUsers());
+    await act(async () => {
+      await Promise.all(['a', 'b'].map(name =>
+        result.current.addUser({ name, email: name + '@example.com' })));
+    });
+    expect(result.current.users.map(user => user.name)).toEqual(['a', 'b']);
+  });
+
   it('should update stats when users change', () => {
     const users = [
       {

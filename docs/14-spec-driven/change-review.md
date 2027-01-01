@@ -6,7 +6,7 @@
 
 [ユーザー管理の例](../08-examples/simple-webapp/)で John を Jane に変更します。保存先が満杯だったらどうなってほしいでしょうか。「保存前の一覧が維持される」「編集欄には Jane が残る」「失敗が画面に出る」を利用者と確認します。エラー時に一覧も変わるなら、保存の前に表示を更新したという仮説を立てます。
 
-教材のルートから次を実行します。例には修正版が入っています。
+普段の作業を保護するため、空の場所で `git clone https://github.com/yoshidashingo/getting-started-with-claude-code.git practice` を実行し、`cd practice` で練習用コピーに移動します。ここから次を実行します。例には修正版が入っています。
 
 ```sh
 cd docs/08-examples/simple-webapp
@@ -15,9 +15,10 @@ git rev-parse HEAD
 git status --short
 npm test -- --run src/hooks/useUsers.test.ts -t "keeps the original user"
 npm test -- --run src/components/UserCard/UserCard.test.tsx -t "handle edit errors"
+npm test -- --run src/components/UserManagementApp/UserManagementApp.test.tsx
 ```
 
-1つ目は保存関数が例外を返したときの一覧、2つ目は保存に失敗したときの入力と警告を検査します。各1件が実行されたことを確認します。実装者は練習用コピーの `src/hooks/useUsers.ts` の `updateUser` だけで `saveUsersToStorage(updatedUsers)` と `setUsers(updatedUsers)` の順を逆にします。1つ目が失敗し、2つ目は通るはずです。画面単体が通っても一覧の整合性は証明できません。変更した2行だけを元に戻し、同じ検査を繰り返します。
+1つ目は保存関数が例外を返したときの一覧、2つ目はカード単体の入力と警告、3つ目はアプリ全体で保存失敗後も入力が残り再試行できることを検査します。各1件が実行されたことを確認します。実装者は練習用コピーの `src/hooks/useUsers.ts` の `persist` 内で `setUsers(next)` を `saveUsersToStorage(next)` の直前に移します。1つ目が失敗し、2つ目は通るはずです。画面単体が通っても一覧の整合性は証明できません。移した行だけを元に戻し、同じ検査を繰り返します。
 
 ## 評価者が次の行き先を決める
 
@@ -25,7 +26,7 @@ npm test -- --run src/components/UserCard/UserCard.test.tsx -t "handle edit erro
 |---|---|---|
 | 依頼者 | 保存に失敗したときに期待する例と対象外を決定 | 未決なら実装前に質問へ戻す |
 | 実装者 | 再現した失敗に関係する処理だけを編集。採点条件は変更しない | 原因仮説・差分・検査結果を評価者へ |
-| 評価者 | 対象のコミットで上の2件、`npm test -- --run src`、`npm run build` を自分で実行 | 全件合格なら報告。根拠不足は再検査。欠陥は修正へ |
+| 評価者 | 対象のコミットで上の3件、`npm test -- --run src`、`npm run build` を自分で実行 | 全件合格なら報告。根拠不足は再検査。欠陥は修正へ |
 | 依頼者 | 同じ失敗が2回続く、修正が2回を超える、または仕様変更が必要な場合に判断 | 理由と再開条件を記録して停止。公開は別途承認 |
 
 評価者は検査前後で `git status --short` が空か確認します。途中で差分が変わったら以前の合格を無効にします。作業メモは検査対象の外で保管します。

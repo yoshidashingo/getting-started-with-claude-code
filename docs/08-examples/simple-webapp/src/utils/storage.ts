@@ -21,7 +21,7 @@ interface StorageData {
  * LocalStorageからユーザーデータを読み込む
  * @returns ユーザー配列
  */
-export const loadUsersFromStorage = (): User[] => {
+export const loadUsersFromStorage = (onError?: () => void): User[] => {
   try {
     const stored = localStorage.getItem(STORAGE_KEYS.USERS);
     if (!stored) {
@@ -33,12 +33,16 @@ export const loadUsersFromStorage = (): User[] => {
     const users = Array.isArray(data) ? data : data.users;
     
     // 日付文字列をDateオブジェクトに変換
+    if (!Array.isArray(users) || users.some(user =>
+      typeof user?.id !== 'string' || typeof user.name !== 'string' || typeof user.email !== 'string'
+    )) throw new Error('Invalid user data');
     return users.map((user) => ({
       ...user,
       createdAt: new Date(user.createdAt),
       updatedAt: new Date(user.updatedAt),
     }));
   } catch (error) {
+    onError?.();
     console.error('Failed to load users from localStorage:', error);
     return [];
   }
