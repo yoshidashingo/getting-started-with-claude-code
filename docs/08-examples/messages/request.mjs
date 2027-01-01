@@ -4,6 +4,7 @@ export async function ask({ model, apiKey, send = fetch }) {
   if (model === 'claude-3-sonnet-20240229') throw new Error('提供終了モデルです');
   const response = await send('https://api.anthropic.com/v1/messages', {
     method: 'POST',
+    signal: AbortSignal.timeout(30_000),
     headers: {
       'content-type': 'application/json',
       'anthropic-version': '2023-06-01',

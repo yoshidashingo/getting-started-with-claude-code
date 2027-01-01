@@ -133,10 +133,11 @@ export const useUsers = (): UseUsersReturn => {
         persist(updatedUsers);
 
         return { success: true };
-      } catch {
+      } catch (cause) {
         const errorMessage = 'ユーザーの追加に失敗しました';
         // フォーム内に表示し、編集中の入力を一覧ごと破棄しない。
-        return { success: false, errors: [errorMessage] };
+        const errors = cause instanceof Error ? [errorMessage, cause.message] : [errorMessage];
+        return { success: false, errors };
       } finally {
         setIsOperating(false);
       }

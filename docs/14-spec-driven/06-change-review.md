@@ -20,6 +20,10 @@ npm test -- --run src/components/UserManagementApp/UserManagementApp.test.tsx
 
 1つ目は保存関数が例外を返したときの一覧、2つ目はカード単体の入力と警告、3つ目はアプリ全体で保存失敗後も入力が残り再試行できることを検査します。各1件が実行されたことを確認します。実装者は練習用コピーの `src/hooks/useUsers.ts` の `persist` 内で `setUsers(next)` を `saveUsersToStorage(next)` の直前に移します。1つ目が失敗し、2つ目は通るはずです。画面単体が通っても一覧の整合性は証明できません。移した行だけを元に戻し、同じ検査を繰り返します。
 
+評価者への依頼例
+
+> 対象のコミットIDと差分を照合し、保存先が満杯でも一覧が変わらず、入力と警告が残り、再試行できるか独立に検査してください。未実行と失敗を分け、結果と次の工程を報告してください。コードと採点条件は変えないでください。
+
 ## 評価者が次の行き先を決める
 
 | 役割 | 作業と権限 | 次の行き先 |
@@ -54,3 +58,7 @@ npm test -- --run src/components/UserManagementApp/UserManagementApp.test.tsx
 週次レビューでは完了数とともに、誤って完了にした件数、停止理由、修正回数を確認します。「早く終わった」原因が検査の省略なら、その運用は採用しません。
 
 再現から原因を絞る進め方は [pstack](https://github.com/cursor/plugins/tree/6806285baa693aa11896f68bdb1b9d12d54ff779/pstack)、役割ごとの遷移は [TAKT](https://github.com/nrslib/takt/tree/1a7b0b41081a01e7489a66157a225258c052ae71)、途中結果の保存と再開は [Factory](https://github.com/yoshidashingo/factory/tree/57a64f2accf329d3aa0cd576411fcda17a401997) を参考にしています。回数の上限はこの演習で決めた値です。
+
+[協働ワークフローに戻る](05-ai-workflow.md)
+
+**タグ** #中級者 #独立評価 #テスト
