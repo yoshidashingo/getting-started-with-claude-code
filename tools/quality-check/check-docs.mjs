@@ -49,6 +49,12 @@ function parse(text) {
 export function slugify(heading) {
   return heading
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .split(/(`[^`]*`)/)
+    // _強調_ の記号は消す。コードの中と、snake_case の _ は残す
+    .map((part, index) =>
+      index % 2 === 1 ? part : part.replace(/(?<![\p{L}\p{N}_])(_+)([^_]+)\1(?![\p{L}\p{N}_])/gu, '$2')
+    )
+    .join('')
     .replace(/[`*]/g, '')
     .trim()
     .toLowerCase()
@@ -68,8 +74,26 @@ function headingsOf(prose) {
   });
 }
 
+// 「/」で始まるリンクの基準になる、リポジトリの一番上のフォルダ
+function repositoryRoot(dir) {
+  for (let current = path.resolve(dir); ; current = path.dirname(current)) {
+    if (existsSync(path.join(current, '.git'))) return current;
+    if (current === path.dirname(current)) return path.resolve(dir);
+  }
+}
+
+// %E3... を元の文字に戻す。正しくない書き方なら null
+function decode(text) {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return null;
+  }
+}
+
 export function checkDocs(root) {
   const problems = [];
+  const top = repositoryRoot(root);
   const docs = new Map(
     findMarkdown(root).map((file) => {
       const { prose, errors } = parse(readFileSync(file, 'utf8'));
@@ -93,10 +117,13 @@ export function checkDocs(root) {
       const withoutCode = line.replace(/(`+)(?:(?!\1).)+\1/g, '');
       for (const [, target] of withoutCode.matchAll(/\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/g)) {
         if (/^[a-z][a-z0-9+.-]*:/i.test(target)) continue; // 外部のURL
-        const [pathPart, fragment] = target.split('#');
-        const resolved = pathPart
-          ? path.resolve(path.dirname(file), decodeURIComponent(pathPart))
-          : file;
+        const [pathPart, fragment = ''] = target.split('#').map(decode);
+        if (pathPart === null || fragment === null) {
+          report(number, `リンクの%の書き方が正しくない: ${target}`);
+          continue;
+        }
+        const base = pathPart.startsWith('/') ? top : path.dirname(file);
+        const resolved = pathPart ? path.join(base, pathPart) : file;
 
         if (!existsSync(resolved)) {
           report(number, `リンク先がない: ${target}`);
@@ -105,7 +132,7 @@ export function checkDocs(root) {
         if (!fragment) continue;
         const page = statSync(resolved).isDirectory() ? path.join(resolved, 'README.md') : resolved;
         const targetDoc = docs.get(page);
-        if (targetDoc && !targetDoc.headings.some(({ id }) => id === decodeURIComponent(fragment))) {
+        if (targetDoc && !targetDoc.headings.some(({ id }) => id === fragment)) {
           report(number, `見出しがない: ${target}`);
         }
       }

@@ -4,38 +4,6 @@
   width: 100%;
 }
 
-/* ローディング状態 */
-.loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 48px 24px;
-  text-align: center;
-}
-
-.spinner {
-  width: 32px;
-  height: 32px;
-  border: 3px solid #e2e8f0;
-  border-top: 3px solid #2b6cb0;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  margin-bottom: 16px;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.loadingText {
-  font-size: 16px;
-  color: #718096;
-  margin: 0;
-}
-
 /* エラー状態 */
 .error {
   display: flex;
@@ -254,10 +222,6 @@
     font-size: 13px;
   }
 
-  .loading {
-    padding: 32px 20px;
-  }
-
   .error {
     padding: 20px;
     gap: 12px;
@@ -327,15 +291,6 @@
 
 /* ダークモード対応 */
 @media (prefers-color-scheme: dark) {
-  .loadingText {
-    color: #a0aec0;
-  }
-
-  .spinner {
-    border-color: #4a5568;
-    border-top-color: #63b3ed;
-  }
-
   .emptyState {
     background: #2d3748;
     border-color: #4a5568;
@@ -377,10 +332,6 @@
 
 /* アクセシビリティ */
 @media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation: none;
-  }
-
   .userItem {
     animation: none;
   }
@@ -395,11 +346,6 @@
 @media (prefers-contrast: more) {
   .emptyState {
     border-width: 3px;
-    border-color: #000000;
-  }
-
-  .listTitle {
-    color: #000000;
   }
 
   .searchQuery {
@@ -407,19 +353,39 @@
     color: #000000;
   }
 
+  /* エラー表示の背景は、ダークモードでも明るいまま */
   .error {
     border-width: 2px;
-    border-color: #cc0000;
+    border-color: #990000;
   }
 
   .errorTitle {
-    color: #cc0000;
+    color: #990000;
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: light) {
+  .emptyState {
+    border-color: #000000;
+  }
+
+  .listTitle {
+    color: #000000;
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  .emptyState {
+    border-color: #ffffff;
+  }
+
+  .listTitle {
+    color: #ffffff;
   }
 }
 
 /* プリント対応 */
 @media print {
-  .loading,
   .error,
   .emptyState {
     display: none;

@@ -31,7 +31,6 @@ export const UserManagementApp: React.FC<UserManagementAppProps> = ({
   const {
     filteredUsers,
     searchQuery,
-    isLoading,
     error,
     stats,
     addUser,
@@ -186,7 +185,6 @@ export const UserManagementApp: React.FC<UserManagementAppProps> = ({
             >
               <UserForm
                 onAddUser={handleAddUser}
-                disabled={isLoading}
                 placeholder={{
                   name: 'ユーザー名を入力',
                   email: 'メールアドレスを入力',
@@ -207,11 +205,7 @@ export const UserManagementApp: React.FC<UserManagementAppProps> = ({
               recoveryConfig={statsRecoveryConfig}
               componentName="UserStats"
             >
-              <UserStats
-                stats={stats}
-                searchQuery={searchQuery}
-                disabled={isLoading}
-              />
+              <UserStats stats={stats} searchQuery={searchQuery} />
             </ErrorRecovery>
           </section>
 
@@ -231,7 +225,6 @@ export const UserManagementApp: React.FC<UserManagementAppProps> = ({
                 onSearch={handleSearch}
                 onClear={handleClearSearch}
                 value={searchQuery}
-                disabled={isLoading}
                 resultStats={stats}
                 placeholder="ユーザー名またはメールアドレスで検索..."
               />
@@ -255,9 +248,7 @@ export const UserManagementApp: React.FC<UserManagementAppProps> = ({
                 searchQuery={searchQuery}
                 onEditUser={handleEditUser}
                 onDeleteUser={handleDeleteUser}
-                isLoading={isLoading}
                 error={error}
-                disabled={isLoading}
                 emptyStateConfig={{
                   showAddButton: !searchQuery,
                   onAddClick: scrollToForm,
@@ -316,9 +307,6 @@ export const UserManagementApp: React.FC<UserManagementAppProps> = ({
               </div>
               <div className={styles.debugItem}>
                 <strong>Search Query:</strong> "{searchQuery}"
-              </div>
-              <div className={styles.debugItem}>
-                <strong>Is Loading:</strong> {isLoading ? 'Yes' : 'No'}
               </div>
               <div className={styles.debugItem}>
                 <strong>Error:</strong> {error || 'None'}

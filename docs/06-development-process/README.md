@@ -170,7 +170,7 @@ graph LR
 
 品質管理:
   - 静的解析: ESLint, SonarQube
-  - テスト: Jest, Playwright
+  - テスト: Vitest, Playwright
   - カバレッジ: Istanbul
 
 CI/CD:

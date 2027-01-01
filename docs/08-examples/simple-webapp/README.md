@@ -257,8 +257,8 @@ const filteredUsers = useMemo(() => {
 ```typescript
 // キーボードナビゲーション
 const handleKeyDown = (event: React.KeyboardEvent) => {
-  // 日本語入力の変換確定では保存しない
-  if (event.nativeEvent.isComposing) return;
+  // 日本語入力の変換確定では保存しない（229はSafari向け）
+  if (event.nativeEvent.isComposing || event.keyCode === 229) return;
   switch (event.key) {
     case 'Enter':
       handleSubmit();
@@ -342,7 +342,7 @@ Cannot read properties of undefined (reading 'getItem')
 LocalStorageはブラウザの機能です。Node.jsで直接実行していないか確認します。保存の失敗（容量不足やブラウザ設定による禁止）は `setItem` が例外を出すので、`try/catch` で受け止めて画面に表示します。
 
 #### 複数タブで開いたとき
-別のタブで変更したあとに保存すると「ほかのタブでデータが変更されました」と表示され、上書きを止めます。ページを再読み込みしてからやり直してください。
+別のタブで変更したあとに保存すると「ほかのタブでデータが変更されました」と表示され、上書きを止めます。ページを再読み込みしてからやり直してください。確認と保存はWeb Locks APIでまとめて行い、途中でほかのタブが割り込まないようにしています。このAPIが使えない環境（`http://` で公開したときなど）では確認だけを行うため、同時に保存すると一方が消えることがあります。
 
 #### 3. CSS Modulesが適用されない
 **解決方法**:
@@ -408,6 +408,8 @@ npx vite build --base=/<リポジトリ名>/
 # デプロイ実行
 npx gh-pages -d dist
 ```
+
+最初の1回だけ、GitHubのリポジトリで公開を有効にします。**Settings → Pages** を開き、**Source** で「Deploy from a branch」、**Branch** で `gh-pages` と `/ (root)` を選んで保存します。
 
 ## 📚 学習リソース
 

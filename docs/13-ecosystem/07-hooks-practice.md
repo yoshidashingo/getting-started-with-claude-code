@@ -56,7 +56,8 @@ try {
             "type": "command",
             "command": "node",
             "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/protect-files.mjs"],
-            "timeout": 10
+            "timeout": 10,
+            "onFailure": "block"
           }
         ]
       }
@@ -64,6 +65,8 @@ try {
   }
 }
 ```
+
+`"onFailure": "block"` は、フック自体が動かなかったときも編集を止める指定です。付けないと、ファイル名の間違いや時間切れのときに、そのまま編集されます。Claude Code 2.1.295以降で使えます。
 
 登録する前に、ターミナルで試します。
 
@@ -90,7 +93,7 @@ const input = JSON.parse(readFileSync(0, 'utf8'));
 if (input.stop_hook_active) process.exit(0);
 
 const result = spawnSync('npm test -- --run', {
-  cwd: process.env.CLAUDE_PROJECT_DIR,
+  cwd: input.cwd, // Claudeが今作業している場所。worktreeの中なら、そのworktree
   encoding: 'utf8',
   shell: true
 });
@@ -122,6 +125,7 @@ if (result.status !== 0) {
 ```
 
 - `-- --run` はVitestを1回で終わらせる指定です。付けないと、変更を待ち続けて終わりません。ほかの道具では、合うコマンドに変えてください
+- `CLAUDE_PROJECT_DIR` はClaude Codeを始めた場所のままです。途中でworktreeに移ると、変更していない側をテストしてしまうため、入力の `cwd` を使います
 - `stop_hook_active` を確かめないと、直せない失敗のときに何度もくり返します
 - 質問に答えるだけのときも実行されます。テストに時間がかかるプロジェクトには向きません
 
@@ -162,7 +166,8 @@ WindowsとLinuxの書き方は、[公式ガイド](https://code.claude.com/docs/
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/protect-files.mjs"]
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/protect-files.mjs"],
+            "onFailure": "block"
           }
         ]
       }

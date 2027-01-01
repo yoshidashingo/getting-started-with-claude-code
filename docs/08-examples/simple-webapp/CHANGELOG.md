@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - 別のタブで変更されたデータを上書きしないための競合検出
+- 確認と保存の間にほかのタブが割り込まないようにする排他（Web Locks API）
 - アプリ全体・エラー境界・日本語入力のテスト、80%のカバレッジ閾値
 
 ### Changed
@@ -17,11 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - ボタンの背景色を濃くし、白文字とのコントラスト比を4.5:1以上にした
 
 ### Removed
+- 保存のたびに一覧を隠していた読み込み表示。保存中もフォーカスと編集中の入力を保つ
 - どこからも使われていなかったフック（`useLocalStorage`、`useAccessibility`、`usePerformance`）、ユーティリティ、`LoadingSpinner`
 - 二重になっていた `GlobalErrorBoundary`、古い調査用スクリプト
 
 ### Fixed
-- 変換確定のEnterやキャンセルボタン上のEnterで編集内容が保存される問題
+- ダークモードと高コントラストを同時に使うと、文字や枠が背景に埋もれる問題
+- Safariでの変換確定を含め、変換確定のEnterやキャンセルボタン上のEnterで編集内容が保存される問題
 - 前後に空白がある検索語のハイライト範囲
 
 ## [1.0.0] - 2024-01-07

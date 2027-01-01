@@ -131,8 +131,9 @@ export const UserForm: React.FC<UserFormProps> = ({
   const emailError = getFieldError(errors, 'email');
 
   // 送信ボタンの無効化判定
+  // 送信中はdisabledにしない。フォーカスが外れ、キーボードで続けられなくなるため。
   const isSubmitDisabled =
-    disabled || isSubmitting || !formData.name.trim() || !formData.email.trim();
+    disabled || !formData.name.trim() || !formData.email.trim();
 
   return (
     <form
@@ -161,7 +162,8 @@ export const UserForm: React.FC<UserFormProps> = ({
             onChange={handleInputChange('name')}
             placeholder={placeholder.name || 'ユーザー名を入力'}
             className={`${styles.input} ${nameError ? styles.inputError : ''}`}
-            disabled={disabled || isSubmitting}
+            disabled={disabled}
+            readOnly={isSubmitting}
             maxLength={50}
             aria-describedby={nameError ? 'name-error' : undefined}
             aria-invalid={!!nameError}
@@ -186,7 +188,8 @@ export const UserForm: React.FC<UserFormProps> = ({
             onChange={handleInputChange('email')}
             placeholder={placeholder.email || 'example@email.com'}
             className={`${styles.input} ${emailError ? styles.inputError : ''}`}
-            disabled={disabled || isSubmitting}
+            disabled={disabled}
+            readOnly={isSubmitting}
             maxLength={100}
             aria-describedby={emailError ? 'email-error' : undefined}
             aria-invalid={!!emailError}
@@ -222,6 +225,7 @@ export const UserForm: React.FC<UserFormProps> = ({
           type="submit"
           className={styles.submitButton}
           disabled={isSubmitDisabled}
+          aria-disabled={isSubmitting}
           aria-label="ユーザーを追加"
         >
           {isSubmitting ? (

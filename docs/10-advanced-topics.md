@@ -65,10 +65,10 @@ claude --worktree add-search
 `-p` を付けると、会話の画面を開かずに、1回だけ実行して終わります。
 
 ```bash
-git diff origin/main...HEAD | claude -p "この差分の変更点を、利用者向けに3行で説明してください" --tools ""
+git diff origin/main...HEAD | claude -p "この差分の変更点を、利用者向けに3行で説明してください" --tools "" --disallowedTools "mcp__*"
 ```
 
-`--tools ""` は、道具を使わせず、渡した文章だけで答えさせる指定です。
+渡した文章だけで答えさせる指定です。`--tools ""` は最初から入っている道具を、`--disallowedTools "mcp__*"` は追加したMCPの道具を使えなくします。`--tools` だけでは、MCPの道具は止まりません。
 
 結果をプログラムで使うときは、JSONで受け取ります。
 
@@ -134,7 +134,7 @@ GitHubで動かす場合は、[公式のアクション](07-team-development/04-
 - ➡️ 次へ: [IDE統合](11-ide-integration.md) - エディタとの連携
 
 **関連ドキュメント:**
-- [大規模開発テクニック](07-team-development/05-large-scale-techniques.md) - 大きなシステムの設計例
+- [大規模開発テクニック](07-team-development/05-large-scale-techniques.md) - 人とコードが増えたときの進め方
 - [エコシステム](13-ecosystem/README.md) - 機能を組み込む
 - [セッション管理](02-features/session-management.md) - 会話の分け方
 

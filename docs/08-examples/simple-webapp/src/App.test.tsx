@@ -87,6 +87,82 @@ describe('App', () => {
     expect(names()).toEqual(['Other Tab']);
   });
 
+  it('detects a change saved right after the first read', async () => {
+    const other = JSON.stringify({ users: [] });
+    vi.mocked(localStorage.getItem).mockImplementationOnce(() => {
+      stored.set(KEY, other);
+      return null;
+    });
+    render(<App />);
+    await add('Alice', 'alice@example.com');
+    expect(
+      screen.getByText(/ほかのタブでデータが変更されました/)
+    ).toBeVisible();
+    expect(stored.get(KEY)).toBe(other);
+  });
+
+  it('checks for other tabs only after getting the lock', async () => {
+    const other = JSON.stringify({ users: [] });
+    const request = vi.fn(async (_name: string, action: () => unknown) => {
+      // ロックを待つ間に、ほかのタブが保存した
+      stored.set(KEY, other);
+      return action();
+    });
+    vi.stubGlobal(
+      'navigator',
+      Object.create(navigator, { locks: { value: { request } } })
+    );
+    try {
+      render(<App />);
+      await add('Alice', 'alice@example.com');
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(
+        screen.getByText(/ほかのタブでデータが変更されました/)
+      ).toBeVisible();
+      expect(stored.get(KEY)).toBe(other);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('keeps the focus and the draft when saving takes time and fails', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await add('Alice', 'alice@example.com');
+    await user.click(screen.getByLabelText('Aliceを編集'));
+    const input = screen.getByDisplayValue('Alice');
+    await user.type(input, 'X');
+
+    let release = (): void => {};
+    const request = async (
+      _name: string,
+      action: () => unknown
+    ): Promise<unknown> => {
+      await new Promise<void>((resolve) => (release = resolve));
+      return action();
+    };
+    vi.stubGlobal(
+      'navigator',
+      Object.create(navigator, { locks: { value: { request } } })
+    );
+    try {
+      vi.mocked(localStorage.setItem).mockImplementationOnce(() => {
+        throw new Error('Quota');
+      });
+      await user.keyboard('{Enter}');
+      expect(await screen.findByText('保存中...')).toBeVisible();
+      // disabledにすると、ブラウザではフォーカスが外れる
+      expect(input).toBeEnabled();
+      await user.keyboard('{Escape}');
+      release();
+      expect(await screen.findByText(/データの保存に失敗/)).toBeVisible();
+      expect(input).toHaveFocus();
+      expect(input).toHaveValue('AliceX');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('does not save while an IME composition is being confirmed', async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -95,6 +171,7 @@ describe('App', () => {
     const input = screen.getByDisplayValue('Alice');
     await user.type(input, 'X');
     fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+    fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
     expect(input).toBeVisible();
     expect(names()).toEqual(['Alice']);
   });

@@ -91,7 +91,7 @@ Anthropicが提供する、AIを使った開発ツールです。日本語で頼
 - [共有環境管理](docs/07-team-development/02-shared-environment.md) - 秘密情報とMCP
 - [共有コンテキスト管理](docs/07-team-development/03-shared-context.md) - 決めたことを残す
 - [GitHub連携](docs/07-team-development/04-github-integration.md) - Issue、PR、Actions
-- [大規模開発テクニック](docs/07-team-development/05-large-scale-techniques.md) - 大きなシステムの設計例
+- [大規模開発テクニック](docs/07-team-development/05-large-scale-techniques.md) - 人とコードが増えたときの進め方
 
 ### サンプル
 

@@ -287,11 +287,6 @@
 @media (prefers-contrast: more) {
   .errorContainer {
     border-width: 2px;
-    border-color: #000000;
-  }
-
-  .errorTitle {
-    color: #000000;
   }
 
   .primaryButton {
@@ -304,19 +299,55 @@
 
   .secondaryButton {
     border-width: 2px;
-    border-color: #000000;
-    color: #000000;
   }
 
+  /* このボタンの背景は、ダークモードでも明るいまま */
   .detailsToggle {
     border-width: 2px;
-    border-color: #cc0000;
-    color: #cc0000;
+    border-color: #990000;
+    color: #990000;
   }
 
   .errorText {
     border-width: 2px;
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: light) {
+  .errorContainer {
     border-color: #000000;
+  }
+
+  .errorTitle {
+    color: #000000;
+  }
+
+  .secondaryButton {
+    border-color: #000000;
+    color: #000000;
+  }
+
+  .errorText {
+    border-color: #000000;
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  .errorContainer {
+    border-color: #ffffff;
+  }
+
+  .errorTitle {
+    color: #ffffff;
+  }
+
+  .secondaryButton {
+    border-color: #ffffff;
+    color: #ffffff;
+  }
+
+  .errorText {
+    border-color: #ffffff;
   }
 }
 

@@ -33,11 +33,10 @@
 | GitHub Actions | [ビルド自動化](06-development-process/09-build-automation.md)、[GitHub連携](07-team-development/04-github-integration.md) |
 | IDE | [IDE統合](11-ide-integration.md) |
 | .kiro | [.kiroの基礎](14-spec-driven/01-steering-basics.md) |
-| Jest | [単体テスト](06-development-process/06-unit-testing.md) |
 | MCP | [MCP基礎](13-ecosystem/01-mcp-basics.md)、[MCPサーバーの活用](13-ecosystem/02-mcp-servers.md)、[MCPサーバーの自作](13-ecosystem/03-mcp-custom.md) |
 | Playwright | [テスト基礎](05-testing-basics.md)、[E2Eテスト](06-development-process/08-e2e-testing.md) |
 | React | [簡単なアプリ作成](04-quick-tutorial.md)、[簡単なWebアプリ](08-examples/simple-webapp/README.md) |
-| Vitest | [テスト基礎](05-testing-basics.md) |
+| Vitest | [テスト基礎](05-testing-basics.md)、[単体テスト](06-development-process/06-unit-testing.md) |
 | worktree | [上級者向けトピック](10-advanced-topics.md) |
 
 ## 五十音

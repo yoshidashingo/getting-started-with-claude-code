@@ -49,7 +49,7 @@
 - **短くする**: 200行以内が目安。長いほど守られにくくなる
 - **秘密情報を書かない**: 共有され、毎回Claudeにも送られる
 
-既に `AGENTS.md` があるプロジェクトで `CLAUDE.md` がない場合は、`AGENTS.md` が読み込まれます。
+既に `AGENTS.md` があるプロジェクトでは、`CLAUDE.md` がなければ `AGENTS.md` が読み込まれます。ただし、作業するフォルダかその上のフォルダに `CLAUDE.md` か `CLAUDE.local.md` が1つでもあると、`AGENTS.md` は読み込まれません（`~/.claude/CLAUDE.md` は数えません）。両方を読ませたいときは、`/config` の **Project instructions** を `claude-md-and-agents-md` にします。詳しくは[公式の説明](https://code.claude.com/docs/en/memory#agents-md)を参照してください。
 
 ## 追記・修正する
 

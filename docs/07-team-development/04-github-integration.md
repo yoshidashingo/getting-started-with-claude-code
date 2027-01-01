@@ -134,9 +134,12 @@ AIが「問題なし」と言っても、承認するのは人です。仕様に
 ### 指摘に対応する
 
 ```
-gh pr view 57 --comments でレビューの指摘を読み、
+gh pr view 57 --comments と
+gh api --paginate repos/{owner}/{repo}/pulls/57/comments でレビューの指摘を読み、
 対応するもの・確認が必要なもの・対応しないものに分け、理由を付けて一覧にしてください。
 ```
+
+1つ目のコマンドだけでは、コードの行に付いた指摘が抜けます。2つ目の `{owner}` と `{repo}` は、`gh` が今のリポジトリに置き換えるので、そのまま書きます。
 
 ## GitHub Actionsとの連携
 
@@ -187,7 +190,14 @@ git pull --ff-only
 git branch -d fix/next-month
 ```
 
-Squash mergeのあとは、`-d` が「取り込まれていない」と止まることがあります。GitHubでマージ済みなのを確かめてから、`git branch -D fix/next-month` で消します。
+Squash mergeのあとは、`-d` が「取り込まれていない」と止まることがあります。`-D` を使えば消せますが、**まだpushしていないコミットも一緒に消えます**。先に、手元の最後のコミットが、マージされたPRの最後のコミットと同じか確かめます。
+
+```bash
+gh pr view 57 --json state,headRefOid
+git rev-parse fix/next-month
+```
+
+`state` が `MERGED` で、2つの長い英数字が同じなら、`git branch -D fix/next-month` で消せます。違うときは消さず、`git log <headRefOidの値>..fix/next-month` で、PRに入っていないコミットを確かめます。
 
 ## うまくいかないとき
 

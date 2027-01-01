@@ -19,11 +19,17 @@ interface StorageData {
 
 /**
  * LocalStorageからユーザーデータを読み込む
+ * @param onError - 読み込めなかったときに呼ぶ
+ * @param onRead - 読み込んだ文字列を受け取る。あとで変更の検出に使う
  * @returns ユーザー配列
  */
-export const loadUsersFromStorage = (onError?: () => void): User[] => {
+export const loadUsersFromStorage = (
+  onError?: () => void,
+  onRead?: (stored: string | null) => void
+): User[] => {
   try {
     const stored = localStorage.getItem(STORAGE_KEYS.USERS);
+    onRead?.(stored);
     if (!stored) {
       return [];
     }
@@ -60,6 +66,15 @@ export const loadUsersFromStorage = (onError?: () => void): User[] => {
  */
 export const readStoredUsers = (): string | null =>
   localStorage.getItem(STORAGE_KEYS.USERS);
+
+/**
+ * 「確かめてから保存する」処理を、ほかのタブと重ならないように実行する。
+ * Web Locks APIがない環境（HTTPで開いたときなど）では、そのまま実行する。
+ */
+export const withUsersLock = async <T>(action: () => T): Promise<T> => {
+  const locks = (navigator as Partial<Navigator>).locks;
+  return locks ? await locks.request(STORAGE_KEYS.USERS, action) : action();
+};
 
 /**
  * LocalStorageにユーザーデータを保存する

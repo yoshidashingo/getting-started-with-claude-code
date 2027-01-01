@@ -47,10 +47,10 @@ claude mcp add --transport http notion https://mcp.notion.com/mcp
 claude mcp add playwright -- npx -y @playwright/mcp@latest
 ```
 
-`--scope` や `--env` などの指定は、**サーバーの名前より前**に書くと間違いがありません。
+`--scope` や `--env` などの指定は、**サーバーの名前より前**に書きます。`--env` のすぐ後ろに名前を書くと、名前も環境変数と解釈されて失敗します。間に `--transport stdio` などを挟みます。
 
 ```bash
-claude mcp add --scope project --env LOG_LEVEL=info my-server -- node server.mjs
+claude mcp add --scope project --env LOG_LEVEL=info --transport stdio my-server -- node server.mjs
 ```
 
 ### 確かめる
@@ -58,13 +58,18 @@ claude mcp add --scope project --env LOG_LEVEL=info my-server -- node server.mjs
 ```bash
 claude mcp list            # 一覧と接続の状態
 claude mcp get playwright  # 1つの詳細
-claude mcp remove playwright
 ```
 
 Claude Codeの中では `/mcp` で同じことを確かめられます。つながったら、そのサーバーを使う依頼をします。
 
 ```
 playwright を使って http://localhost:5173 を開き、表示されている見出しを教えてください。
+```
+
+使わなくなったら外します。
+
+```bash
+claude mcp remove playwright
 ```
 
 ## 設定スコープ

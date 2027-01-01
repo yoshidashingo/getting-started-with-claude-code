@@ -474,29 +474,7 @@ export const UserCard = React.memo<UserCardProps>(({ user, onEdit, onDelete }) =
 
 #### 2. 仮想化
 
-```typescript
-// 大量データの仮想化
-import { FixedSizeList as List } from 'react-window';
-
-// react-window 1系のAPI。2系では書き方が異なる
-const VirtualizedUserList: React.FC<UserListProps> = ({ users, onEdit, onDelete }) => {
-  const Row = ({ index, style }: { index: number; style: React.CSSProperties }) => (
-    <div style={style}>
-      <UserCard user={users[index]} onEdit={onEdit} onDelete={onDelete} />
-    </div>
-  );
-
-  return (
-    <List
-      height={600}
-      itemCount={users.length}
-      itemSize={120}
-    >
-      {Row}
-    </List>
-  );
-};
-```
+数千件を表示して遅いと測定で分かったら、見えている行だけを描画するライブラリを検討します。数百件までは不要です。APIは版によって変わるため、[react-windowの公式資料](https://github.com/bvaughn/react-window)など、使う版の説明を確認します。
 
 ### バンドル最適化
 

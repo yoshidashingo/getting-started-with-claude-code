@@ -25,7 +25,7 @@ MCPサーバーは、主に**ツール**（Claudeが呼び出す関数）を提�
 
 ## 1. 準備する
 
-Node.js 22以降を使います。
+Node.js 24の最新版を使います（2027年1月1日時点で24.22.1以上）。サーバー自体は20以降で動きますが、手順5の確認ツールがこの版を求めます。
 
 ```bash
 mkdir team-docs-mcp
@@ -57,7 +57,11 @@ import path from 'node:path';
 
 // docsDir の直下にある .md から、keyword を含む行を最大 limit 件返す
 export async function searchDocs(docsDir, keyword, limit = 20) {
-  const names = (await readdir(docsDir)).filter((name) => name.endsWith('.md')).sort();
+  // 普通のファイルだけを読む。シンボリックリンクをたどると、docs の外を読んでしまう
+  const names = (await readdir(docsDir, { withFileTypes: true }))
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+    .map((entry) => entry.name)
+    .sort();
   const hits = [];
 
   for (const name of names) {
@@ -78,7 +82,7 @@ export async function searchDocs(docsDir, keyword, limit = 20) {
 
 ```javascript
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
@@ -105,6 +109,14 @@ test('件数の上限を守る', async () => {
   assert.equal((await searchDocs(dir, '変更', 1)).length, 1);
 });
 
+test('docs の外を指すリンクは読まない', async (t) => {
+  const outside = await mkdtemp(path.join(tmpdir(), 'outside-'));
+  t.after(() => rm(outside, { recursive: true, force: true }));
+  await writeFile(path.join(outside, 'secret.md'), '外部の秘密\n');
+  await symlink(path.join(outside, 'secret.md'), path.join(dir, 'link.md'));
+  assert.deepEqual(await searchDocs(dir, '秘密'), []);
+});
+
 test('見つからないときは空の配列を返す', async () => {
   assert.deepEqual(await searchDocs(dir, '返金'), []);
 });
@@ -114,7 +126,7 @@ test('見つからないときは空の配列を返す', async () => {
 npm test
 ```
 
-3件とも成功すれば次へ進みます。
+4件とも成功すれば次へ進みます。Windowsでは、リンクを作る権限がなくて4件目が失敗することがあります。その場合は、開発者モードを有効にするか、WSLで実行します。
 
 ## 4. サーバーにする
 
@@ -164,7 +176,7 @@ console.error('team-docs: 起動しました');
 ポイントは3つです。
 
 - **`console.log` を使わない**: 標準出力はClaude Codeとの通信に使うため、混ざると壊れます
-- **入力を絞る**: 読むフォルダを固定しています。ファイルのパスを入力として受け取ると、`../` で外のファイルを読まれるおそれがあります
+- **入力を絞る**: 読むフォルダを固定し、リンクはたどりません。ファイルのパスを入力として受け取ると、`../` で外のファイルを読まれるおそれがあります
 - **`readOnlyHint`**: 読むだけだと伝える目印です。実際に書き込みを防ぐ力はありません
 
 ## 5. 単体で動かす

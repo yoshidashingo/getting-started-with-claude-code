@@ -68,13 +68,15 @@ export const UserCard: React.FC<UserCardProps> = ({
 
   // 編集キャンセル
   const handleEditCancel = useCallback((): void => {
+    if (isSubmitting) return;
+
     setIsEditing(false);
     setEditData({
       name: user.name,
       email: user.email,
     });
     setEditErrors([]);
-  }, [user.name, user.email]);
+  }, [user.name, user.email, isSubmitting]);
 
   // 編集保存
   const handleEditSave = useCallback(async (): Promise<void> => {
@@ -163,7 +165,8 @@ export const UserCard: React.FC<UserCardProps> = ({
       if (!isEditing) return;
 
       // 日本語入力の変換を確定・取消するキーは編集操作として扱わない。
-      if (event.nativeEvent.isComposing) return;
+      // Safariでは確定のEnterがisComposing=falseで届くため、keyCode 229も見る。
+      if (event.nativeEvent.isComposing || event.keyCode === 229) return;
 
       // ボタン上のEnterは、そのボタン本来の動作に任せる。
       if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
@@ -213,7 +216,7 @@ export const UserCard: React.FC<UserCardProps> = ({
                   value={editData.name || ''}
                   onChange={handleInputChange('name')}
                   className={styles.editInput}
-                  disabled={isSubmitting}
+                  readOnly={isSubmitting}
                   maxLength={50}
                   aria-label="ユーザー名を編集"
                 />
@@ -232,7 +235,7 @@ export const UserCard: React.FC<UserCardProps> = ({
                   value={editData.email || ''}
                   onChange={handleInputChange('email')}
                   className={styles.editInput}
-                  disabled={isSubmitting}
+                  readOnly={isSubmitting}
                   maxLength={100}
                   aria-label="メールアドレスを編集"
                 />
@@ -306,7 +309,7 @@ export const UserCard: React.FC<UserCardProps> = ({
                 type="button"
                 onClick={handleEditSave}
                 className={styles.saveButton}
-                disabled={isSubmitting}
+                aria-disabled={isSubmitting}
                 aria-label="変更を保存"
                 title="変更を保存 (Enter)"
               >

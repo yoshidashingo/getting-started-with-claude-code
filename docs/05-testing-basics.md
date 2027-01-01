@@ -2,7 +2,7 @@
 
 [チュートリアル](04-quick-tutorial.md)で作ったタスク管理アプリに、自動テストを付けます。一度書いておけば、機能を足すたびに「前に動いていたこと」を数秒で確かめられます。
 
-> 単体・画面テストのコードは2027年1月1日に、チュートリアルのアプリとVitest 5で実行し、9件すべて成功しています。ブラウザテストの例は型だけを確認したもので、実行はしていません。
+> 単体・画面テストのコードは2027年1月1日に、チュートリアルのアプリとVitest 5で実行し、10件すべて成功しています。ブラウザテストの例は型だけを確認したもので、実行はしていません。
 
 ## テストの種類
 
@@ -149,6 +149,16 @@ test('保存に失敗したら、入力を残してエラーを表示する', as
 
   expect(screen.getByRole('alert')).toHaveTextContent('保存できませんでした')
   expect(screen.getByLabelText('新しいタスク')).toHaveValue('牛乳を買う')
+})
+
+test('別のタブで追加されたタスクを消さない', async () => {
+  render(<App />)
+  const other = [{ id: 'other', title: '本を返す', completed: false }]
+  localStorage.setItem('todo-app:todos', JSON.stringify(other))
+  await addTodo('牛乳を買う')
+
+  expect(screen.getByText('本を返す')).toBeInTheDocument()
+  expect(screen.getByText('牛乳を買う')).toBeInTheDocument()
 })
 
 test('壊れた保存データを上書きしない', () => {

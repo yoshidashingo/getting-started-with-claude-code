@@ -459,16 +459,13 @@ html {
 @media (prefers-contrast: more) {
   .header {
     border-bottom-width: 2px;
-    border-color: #000000;
   }
 
   .sectionTitle {
     border-bottom-width: 3px;
-    border-color: #000000;
   }
 
   .sectionTitle::after {
-    background: #000080;
     height: 3px;
   }
 
@@ -482,7 +479,42 @@ html {
 
   .debugPanel {
     border-width: 3px;
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: light) {
+  .header {
+    border-color: #000000;
+  }
+
+  .sectionTitle {
+    border-color: #000000;
+  }
+
+  .sectionTitle::after {
+    background: #000080;
+  }
+
+  .debugPanel {
     border-color: #cc0000;
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  .header {
+    border-color: #ffffff;
+  }
+
+  .sectionTitle {
+    border-color: #ffffff;
+  }
+
+  .sectionTitle::after {
+    background: #90cdf4;
+  }
+
+  .debugPanel {
+    border-color: #feb2b2;
   }
 }
 

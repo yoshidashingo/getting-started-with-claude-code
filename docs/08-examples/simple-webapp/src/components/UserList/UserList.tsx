@@ -18,8 +18,6 @@ interface UserListProps {
   ) => Promise<{ success: boolean; errors?: string[] }>;
   /** ユーザー削除時のコールバック関数 */
   onDeleteUser: (id: string) => Promise<{ success: boolean; error?: string }>;
-  /** ローディング状態 */
-  isLoading?: boolean;
   /** エラーメッセージ */
   error?: string | null;
   /** リストが無効化されているかどうか */
@@ -41,7 +39,6 @@ export const UserList: React.FC<UserListProps> = ({
   searchQuery = '',
   onEditUser,
   onDeleteUser,
-  isLoading = false,
   error = null,
   disabled = false,
   emptyStateConfig,
@@ -70,18 +67,6 @@ export const UserList: React.FC<UserListProps> = ({
       onAddClick: emptyStateConfig?.onAddClick,
     };
   }, [searchQuery, emptyStateConfig]);
-
-  // ローディング状態
-  if (isLoading) {
-    return (
-      <div className={styles.container}>
-        <div className={styles.loading}>
-          <div className={styles.spinner} aria-hidden="true" />
-          <p className={styles.loadingText}>ユーザー情報を読み込み中...</p>
-        </div>
-      </div>
-    );
-  }
 
   // エラー状態
   if (error) {

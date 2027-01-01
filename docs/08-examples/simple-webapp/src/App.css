@@ -206,7 +206,6 @@ select:disabled {
 /* 高コントラストモード対応 */
 @media (prefers-contrast: more) {
   *:focus {
-    outline: 3px solid #000000;
     outline-offset: 2px;
   }
 
@@ -214,18 +213,12 @@ select:disabled {
   textarea,
   select {
     border-width: 2px;
-    border-color: #000000;
   }
 
   input:focus,
   textarea:focus,
   select:focus {
-    border-color: #000080;
     box-shadow: none;
-  }
-
-  button {
-    border: 2px solid #000000;
   }
 
   ::selection {
@@ -236,6 +229,50 @@ select:disabled {
   ::-moz-selection {
     background-color: #ffff00;
     color: #000000;
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: light) {
+  *:focus {
+    outline: 3px solid #000000;
+  }
+
+  input,
+  textarea,
+  select {
+    border-color: #000000;
+  }
+
+  input:focus,
+  textarea:focus,
+  select:focus {
+    border-color: #000080;
+  }
+
+  button {
+    border: 2px solid #000000;
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  *:focus {
+    outline: 3px solid #ffffff;
+  }
+
+  input,
+  textarea,
+  select {
+    border-color: #ffffff;
+  }
+
+  input:focus,
+  textarea:focus,
+  select:focus {
+    border-color: #90cdf4;
+  }
+
+  button {
+    border: 2px solid #ffffff;
   }
 }
 

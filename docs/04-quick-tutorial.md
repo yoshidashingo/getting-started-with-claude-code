@@ -142,6 +142,7 @@ src/App.tsx を、src/todo.ts を使ったタスク管理の画面に置き換�
 - 入力欄には「新しいタスク」というラベルを付ける
 - 空白だけのタスクは追加せず、メッセージを出す
 - 保存に失敗したら、入力した文字を残したままメッセージを出す
+- 別のタブで変更した内容を消さないよう、保存する直前に最新の一覧を読み直す
 - キーボードだけでも操作できるよう、button や checkbox など標準の要素を使う
 - src/App.css と src/index.css は、この画面に必要なものだけにする
 ```
@@ -175,15 +176,17 @@ function App() {
   const [title, setTitle] = useState('')
   const [error, setError] = useState('')
 
+  // 別のタブで変更されているかもしれないので、保存されている最新の一覧を変更する
   // 保存できたときだけ画面を更新し、画面と保存内容がずれないようにする
-  function update(next: Todo[]): boolean {
+  function update(change: (latest: Todo[]) => Todo[]): boolean {
     try {
+      const next = change(loadTodos())
       saveTodos(next)
+      setTodos(next)
     } catch {
       setError('保存できませんでした。ブラウザの設定や空き容量を確認してください。')
       return false
     }
-    setTodos(next)
     setError('')
     return true
   }
@@ -195,23 +198,23 @@ function App() {
       setError('タスクを入力してください。')
       return
     }
-    const added = update([
-      ...todos,
+    const added = update((latest) => [
+      ...latest,
       { id: crypto.randomUUID(), title: trimmed, completed: false },
     ])
     if (added) setTitle('')
   }
 
   function handleToggle(id: string) {
-    update(
-      todos.map((todo) =>
+    update((latest) =>
+      latest.map((todo) =>
         todo.id === id ? { ...todo, completed: !todo.completed } : todo,
       ),
     )
   }
 
   function handleDelete(id: string) {
-    update(todos.filter((todo) => todo.id !== id))
+    update((latest) => latest.filter((todo) => todo.id !== id))
   }
 
   if (initial.loadFailed) {
@@ -378,6 +381,8 @@ body {
 
 `src/main.tsx` は最初に作られたまま使います。ブラウザの表示言語を正しく伝えるため、`index.html` の `<html lang="en">` は `<html lang="ja">` に変えます。
 
+保存する直前に読み直すので、別のタブで先に追加したタスクは残ります。2つのタブでまったく同時に保存したときは、片方が消えることがあります。この教材では、そこまでは扱いません。
+
 ## ステップ5: 自分で確かめる
 
 ブラウザで次を試します。「動いた」と言われても、必ず自分で見てください。
@@ -389,6 +394,7 @@ body {
 | 日本語の変換を `Enter` で確定する | 確定だけが行われ、タスクは追加されない |
 | チェックを付け、「未完了」を選ぶ | そのタスクが消える。「完了済み」では出る |
 | ページを再読み込みする | タスクと完了の状態が残っている |
+| 2つのタブで開き、それぞれでタスクを追加する | 再読み込みすると両方のタスクがある |
 | `Tab` と `Space` だけで操作する | 今いる場所が見え、チェックや削除ができる |
 
 ターミナルでは、型の誤りがないことと、公開用のファイルを作れることを確かめます。

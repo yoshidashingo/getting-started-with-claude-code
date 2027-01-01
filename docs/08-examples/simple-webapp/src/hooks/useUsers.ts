@@ -11,6 +11,7 @@ import {
   loadUsersFromStorage,
   readStoredUsers,
   saveUsersToStorage,
+  withUsersLock,
 } from '../utils/storage';
 import {
   validateCreateUserInput,
@@ -30,8 +31,6 @@ interface UseUsersReturn {
   filteredUsers: User[];
   /** 検索クエリ */
   searchQuery: string;
-  /** ローディング状態 */
-  isLoading: boolean;
   /** エラーメッセージ */
   error: string | null;
   /** ユーザー統計情報 */
@@ -72,11 +71,17 @@ interface UseUsersReturn {
 export const useUsers = (): UseUsersReturn => {
   // 配列とメタデータの二重書き込みを避け、保存が成功してから表示を更新する。
   const [initial] = useState(() => {
-    let failed = false;
-    const data = loadUsersFromStorage(() => {
-      failed = true;
-    });
-    return { data, failed, raw: failed ? null : readStoredUsers() };
+    const read = { failed: false, raw: null as string | null };
+    const data = loadUsersFromStorage(
+      () => {
+        read.failed = true;
+      },
+      // 一覧と比較用の文字列は、同じ1回の読み込みから作る。
+      (stored) => {
+        read.raw = stored;
+      }
+    );
+    return { data, ...read };
   });
   const loadError = initial.failed
     ? 'データを読み込めません。上書きを防ぐため保存を停止しました。'
@@ -85,6 +90,7 @@ export const useUsers = (): UseUsersReturn => {
   // 同じレンダー内で次の操作が来ても、最後に保存した一覧から始める。
   const saved = useRef(users);
   const lastSeen = useRef(initial.raw);
+  // 比較と保存の間にほかのタブが割り込まないよう、withUsersLockの中で呼ぶ。
   const persist = useCallback(
     (next: User[]) => {
       if (loadError) throw new Error(loadError);
@@ -104,7 +110,6 @@ export const useUsers = (): UseUsersReturn => {
 
   // ローカル状態
   const [searchQuery, setSearchQueryState] = useState('');
-  const [isOperating, setIsOperating] = useState(false);
   const [operationError, setOperationError] = useState<string | null>(null);
 
   // フィルタリングされたユーザーリスト
@@ -120,9 +125,6 @@ export const useUsers = (): UseUsersReturn => {
     };
   }, [users.length, filteredUsers.length]);
 
-  // ローディング状態
-  const isLoading = isOperating;
-
   // エラー状態
   const error = loadError ?? operationError;
 
@@ -132,35 +134,40 @@ export const useUsers = (): UseUsersReturn => {
       input: CreateUserInput
     ): Promise<{ success: boolean; errors?: string[] }> => {
       try {
-        const users = saved.current;
-        setIsOperating(true);
         setOperationError(null);
 
-        // バリデーション
-        const existingEmails = users.map((user) => user.email.toLowerCase());
-        const validationErrors = validateCreateUserInput(input, existingEmails);
+        return await withUsersLock(() => {
+          const users = saved.current;
 
-        if (hasValidationErrors(validationErrors)) {
-          return {
-            success: false,
-            errors: validationErrors.map((err) => err.message),
+          // バリデーション
+          const existingEmails = users.map((user) => user.email.toLowerCase());
+          const validationErrors = validateCreateUserInput(
+            input,
+            existingEmails
+          );
+
+          if (hasValidationErrors(validationErrors)) {
+            return {
+              success: false,
+              errors: validationErrors.map((err) => err.message),
+            };
+          }
+
+          // 新しいユーザーを作成
+          const newUser: User = {
+            id: generateId(),
+            name: input.name.trim(),
+            email: input.email.trim().toLowerCase(),
+            createdAt: new Date(),
+            updatedAt: new Date(),
           };
-        }
 
-        // 新しいユーザーを作成
-        const newUser: User = {
-          id: generateId(),
-          name: input.name.trim(),
-          email: input.email.trim().toLowerCase(),
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        };
+          // ユーザーリストを更新
+          const updatedUsers = [...users, newUser];
+          persist(updatedUsers);
 
-        // ユーザーリストを更新
-        const updatedUsers = [...users, newUser];
-        persist(updatedUsers);
-
-        return { success: true };
+          return { success: true };
+        });
       } catch (cause) {
         const errorMessage = 'ユーザーの追加に失敗しました';
         // フォーム内に表示し、編集中の入力を一覧ごと破棄しない。
@@ -169,8 +176,6 @@ export const useUsers = (): UseUsersReturn => {
             ? [errorMessage, cause.message]
             : [errorMessage];
         return { success: false, errors };
-      } finally {
-        setIsOperating(false);
       }
     },
     [persist]
@@ -183,52 +188,54 @@ export const useUsers = (): UseUsersReturn => {
       input: UpdateUserInput
     ): Promise<{ success: boolean; errors?: string[] }> => {
       try {
-        const users = saved.current;
-        setIsOperating(true);
         setOperationError(null);
 
-        // 対象ユーザーを検索
-        const targetUser = users.find((user) => user.id === id);
-        if (!targetUser) {
-          return {
-            success: false,
-            errors: ['ユーザーが見つかりません'],
-          };
-        }
+        return await withUsersLock(() => {
+          const users = saved.current;
 
-        // バリデーション
-        const existingEmails = users
-          .filter((user) => user.id !== id)
-          .map((user) => user.email.toLowerCase());
-        const validationErrors = validateUpdateUserInput(
-          input,
-          existingEmails,
-          targetUser.email
-        );
-
-        if (hasValidationErrors(validationErrors)) {
-          return {
-            success: false,
-            errors: validationErrors.map((err) => err.message),
-          };
-        }
-
-        // ユーザー情報を更新
-        const updatedUsers = users.map((user) => {
-          if (user.id === id) {
+          // 対象ユーザーを検索
+          const targetUser = users.find((user) => user.id === id);
+          if (!targetUser) {
             return {
-              ...user,
-              name: input.name?.trim() ?? user.name,
-              email: input.email?.trim().toLowerCase() ?? user.email,
-              updatedAt: new Date(),
+              success: false,
+              errors: ['ユーザーが見つかりません'],
             };
           }
-          return user;
+
+          // バリデーション
+          const existingEmails = users
+            .filter((user) => user.id !== id)
+            .map((user) => user.email.toLowerCase());
+          const validationErrors = validateUpdateUserInput(
+            input,
+            existingEmails,
+            targetUser.email
+          );
+
+          if (hasValidationErrors(validationErrors)) {
+            return {
+              success: false,
+              errors: validationErrors.map((err) => err.message),
+            };
+          }
+
+          // ユーザー情報を更新
+          const updatedUsers = users.map((user) => {
+            if (user.id === id) {
+              return {
+                ...user,
+                name: input.name?.trim() ?? user.name,
+                email: input.email?.trim().toLowerCase() ?? user.email,
+                updatedAt: new Date(),
+              };
+            }
+            return user;
+          });
+
+          persist(updatedUsers);
+
+          return { success: true };
         });
-
-        persist(updatedUsers);
-
-        return { success: true };
       } catch (error) {
         const errorMessage =
           error instanceof Error
@@ -236,8 +243,6 @@ export const useUsers = (): UseUsersReturn => {
             : 'ユーザーの更新に失敗しました';
         // フォーム内に表示し、編集中の入力を一覧ごと破棄しない。
         return { success: false, errors: [errorMessage] };
-      } finally {
-        setIsOperating(false);
       }
     },
     [persist]
@@ -247,24 +252,26 @@ export const useUsers = (): UseUsersReturn => {
   const deleteUser = useCallback(
     async (id: string): Promise<{ success: boolean; error?: string }> => {
       try {
-        const users = saved.current;
-        setIsOperating(true);
         setOperationError(null);
 
-        // 対象ユーザーが存在するかチェック
-        const userExists = users.some((user) => user.id === id);
-        if (!userExists) {
-          return {
-            success: false,
-            error: 'ユーザーが見つかりません',
-          };
-        }
+        return await withUsersLock(() => {
+          const users = saved.current;
 
-        // ユーザーを削除
-        const updatedUsers = users.filter((user) => user.id !== id);
-        persist(updatedUsers);
+          // 対象ユーザーが存在するかチェック
+          const userExists = users.some((user) => user.id === id);
+          if (!userExists) {
+            return {
+              success: false,
+              error: 'ユーザーが見つかりません',
+            };
+          }
 
-        return { success: true };
+          // ユーザーを削除
+          const updatedUsers = users.filter((user) => user.id !== id);
+          persist(updatedUsers);
+
+          return { success: true };
+        });
       } catch (error) {
         const errorMessage =
           error instanceof Error
@@ -275,8 +282,6 @@ export const useUsers = (): UseUsersReturn => {
           success: false,
           error: errorMessage,
         };
-      } finally {
-        setIsOperating(false);
       }
     },
     [persist]
@@ -317,16 +322,13 @@ export const useUsers = (): UseUsersReturn => {
   // 全データをクリア
   const clearAllUsers = useCallback(async (): Promise<void> => {
     try {
-      setIsOperating(true);
       setOperationError(null);
 
-      persist([]);
+      await withUsersLock(() => persist([]));
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : 'データのクリアに失敗しました';
       setOperationError(errorMessage);
-    } finally {
-      setIsOperating(false);
     }
   }, [persist]);
 
@@ -335,7 +337,6 @@ export const useUsers = (): UseUsersReturn => {
     users,
     filteredUsers,
     searchQuery,
-    isLoading,
     error,
     stats,
 

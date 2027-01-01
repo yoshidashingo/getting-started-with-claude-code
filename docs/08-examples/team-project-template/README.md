@@ -95,10 +95,10 @@ npm workspacesを使うと、`npm ci` を1回実行するだけで全体の準�
 
 ### 3. 別のフォルダで確かめる
 
-作った人のPCだけで動く状態を防ぎます。
+作った人のPCだけで動く状態を防ぎます。変更をコミットしてから、作ったリポジトリの一番上のフォルダで実行します。コミットしていないファイルはコピーされません。
 
 ```bash
-git clone ./my-team-app /tmp/my-team-app-check
+git clone . /tmp/my-team-app-check
 cd /tmp/my-team-app-check
 npm ci
 npm run check
