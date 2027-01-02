@@ -40,7 +40,7 @@ git switch -c feature/due-date
 
 ### 2. 設計する
 
-計画モードにすると、ファイルを変更せずに調べてもらえます。Shift+Tabで切り替えます。
+計画モードにすると、ファイルを編集する前に調査と計画をしてもらえます。調査のコマンドは実行されることがあります。Shift+Tabで切り替えます。
 
 ```
 @.kiro/specs/due-date/requirements.md を満たす設計を考えてください。
