@@ -8,7 +8,7 @@
 - **対象**: 初心者
 - **技術スタック**: React + TypeScript + Vite
 - **機能**: ユーザー管理（追加・編集・削除・検索）、ブラウザ内への保存
-- **学習目標**: 小さなアプリの構成とテストを読み、Claude Codeで変更を加える
+- **学習目標**: 自分が書いていないアプリを読み、影響を調べてから、Claude Codeで変更を加える
 - **所要時間**: 2〜3時間
 
 ### 2. [アプリからMessages APIを呼び出す（任意）](01-messages.md)
@@ -27,7 +27,7 @@
 
 1. [simple-webappのREADME](simple-webapp/README.md)に沿って起動し、画面を操作する
 2. [開発ガイド](simple-webapp/DEVELOPMENT.md)を見ながらコードとテストを読む
-3. Claude Codeに小さな変更を依頼し、差分を読んでテストを実行する
+3. [並べ替えを足す演習](simple-webapp/README.md#演習-既存のアプリに並べ替えを足す)で、変えないものを決め、影響を調べてから変更し、前後の結果を比べる
 4. [変更の独立評価](../14-spec-driven/06-change-review.md)で、失敗の再現と確認を練習する
 
 REST APIやデータ分析のサンプルはまだありません。
